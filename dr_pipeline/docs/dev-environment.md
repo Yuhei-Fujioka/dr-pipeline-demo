@@ -44,4 +44,7 @@ devcontainer exec --workspace-folder . claude --continue   # 直前の会話の�
 
 - リポジトリのルートは `/workspace`。`.gitignore` はそこに 1 つだけ置く。
 - コミット、worktree、push は Claude に任せ、main への取り込みは人が承認する (`docs/worktrees.md`)。
-- GitHub への認証は、このリポジトリだけに絞った fine-grained token を、Docker Volume の `/home/vscode/.claude/github-credentials` に置く。コンテナを作り直しても残る。Claude に使わせる設定は `.claude/settings.json` の `env` (`GIT_CONFIG_*`)。期限が切れたら、コンテナの端末でこのファイルを作り直す (Claude の会話に token を書かない)。`.git/config` と `.git/hooks` は、コンテナの中からは読み取り専用。
+- GitHub への認証は deploy key (このリポジトリだけに使える SSH の鍵) を使う。`proposals/2026-12-29-github/apply.sh` が作り、秘密鍵は Docker Volume の `/home/vscode/.claude/github-deploy/` に置く。コンテナを作り直しても残る。Claude に使わせる設定は `.claude/settings.json` の `env` (`GIT_SSH_COMMAND` など)。
+  - 選んだ理由 (2026-12-29 に GitHub の文書を確認): 1 つのリポジトリだけに絞れ、期限がなく、秘密鍵を人が扱わずに済む。期限がないので、使わなくなったら GitHub の Settings → Deploy keys で消す。
+  - GitHub App は、GitHub が長く続く連携に勧める方法。1 時間で切れる token を使えるが、それを作る秘密鍵を結局コンテナに置き、準備も多い。pull request や複数のリポジトリを扱うようになったら検討する。
+  - fine-grained token は期限の更新が要り、値を人が貼り付ける。`gh auth login` は、1 つのリポジトリに絞れるかを文書で確認できなかった。classic token は、アクセスできる全リポジトリに効くので使わない。

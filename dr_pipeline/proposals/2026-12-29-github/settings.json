@@ -47,7 +47,7 @@
       "Bash(git push *--force*)",
       "Bash(git push * +*)",
       "Bash(git push *--mirror*)",
-      "Read(//home/vscode/.claude/github-credentials)"
+      "Read(//home/vscode/.claude/github-deploy/key)"
     ],
     "ask": [
       "Edit(/.claude/hooks/**)",
@@ -118,11 +118,7 @@
   },
   "env": {
     "CLAUDE_CODE_STOP_HOOK_BLOCK_CAP": "3",
-    "GIT_CONFIG_COUNT": "2",
-    "GIT_CONFIG_KEY_0": "credential.https://github.com.helper",
-    "GIT_CONFIG_VALUE_0": "store --file=/home/vscode/.claude/github-credentials",
-    "GIT_CONFIG_KEY_1": "url.https://github.com/.insteadOf",
-    "GIT_CONFIG_VALUE_1": "git@github.com:"
+    "GIT_SSH_COMMAND": "ssh -i /home/vscode/.claude/github-deploy/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/home/vscode/.claude/github-deploy/known_hosts"
   },
   "worktree": {
     "baseRef": "head"
