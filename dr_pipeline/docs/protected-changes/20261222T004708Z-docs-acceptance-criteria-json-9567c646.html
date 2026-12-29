@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: docs/acceptance-criteria.json</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.box th { text-align: left; padding-right: 1.5rem; vertical-align: top; white-space: nowrap; }
+.warn { background: #fff4e0; border: 1px solid #f0c36d; padding: .6rem 1rem; margin: 1rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>受け入れ基準のファイルを新しく作る。基準は 10 件（AC-1〜AC-10）。うち 6 件は今のテストで確かめられており、AC-4 は今のテストが基準より緩く、AC-5 と AC-10 はテストが未作成。承認後、テストを基準に合わせて直す。</p>
+<table>
+<tr><th>対象のファイル</th><td><code>docs/acceptance-criteria.json</code></td></tr>
+<tr><th>変更の規模</th><td>追加 108 行・削除 0 行、
+変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>完了の判定基準を、テストのコードより先に、人が読んで承認できる文書として定めるため。これまでは基準がテストのコードの中にしかなく、基準の誤り（第3階層が PAD のトークンを禁じていた件）に保護した後で気づいた。今回は保護の仕組み（変更依頼、差分文書、承認画面）が実際に動くかの最初の確認も兼ねる。</td></tr>
+</table>
+</div>
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）、AC-1、AC-2、AC-3、AC-4、AC-5、AC-6、AC-7、AC-8、AC-9、AC-10</a> <span class="meta">+108 / −0</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>完了の判定基準を、テストのコードより先に、人が読んで承認できる文書として定めるため。これまでは基準がテストのコードの中にしかなく、基準の誤り（第3階層が PAD のトークンを禁じていた件）に保護した後で気づいた。今回は保護の仕組み（変更依頼、差分文書、承認画面）が実際に動くかの最初の確認も兼ねる。</p>
+<h3>根拠</h3><p>現在の受け入れテスト tests/acceptance/test_demo_acceptance.py の 6 つのテスト、CLAUDE.md の「暫定の判断」、docs/human-intervention-log.md に記録した人の決定（2026-12-21: 第3階層を持たない診断は削除、ATC の第5階層は PAD）を照合した。各基準に、対応するテストと、テストが基準をどこまで確かめているか（対応済み・一部のみ・未作成）を記載した。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）、AC-1、AC-2、AC-3、AC-4、AC-5、AC-6、AC-7、AC-8、AC-9、AC-10</h3>
+<p class="meta">追加 108 行・削除 0 行（変更後の行 1-108）</p>
+<div class="what"><p><b>（ファイル冒頭）</b>: 文書の題名、目的（人が承認した基準だけを置き、各テストはどれかの基準 ID に対応する）、対象とするデータと設定、用語の定義。</p><p><b>AC-1</b>: 患者は学習・検証・テストのどれか 1 つの分割にだけ含まれる。分割をまたぐと評価が甘くなるため。今のテストで確かめている。</p><p><b>AC-2</b>: どのトークンも 5 階層で、PAD は末尾側にだけ並ぶ。論文のモデルの入力形式。今のテストで確かめている。</p><p><b>AC-3</b>: 診断トークンの各階層が、章・ブロック・ICD-10-CM の 3〜5 文字で、下の階層は上の階層の延長になっている。今のテストで確かめている。</p><p><b>AC-4</b>: 診断トークンの第3階層は PAD にならない（人の決定）。今のテストは第3階層の PAD を許しているので、テストを厳しくする必要がある。</p><p><b>AC-5</b>: 処方トークンの第1〜4階層は ATC の分類で、第5階層は常に PAD（人の決定）。テストは未作成。</p><p><b>AC-6</b>: どの月も窓（12 か月）の中にあり、1 か月あたりの件数が上限（診断 50、処方 30）以下。今のテストで確かめている。</p><p><b>AC-7</b>: 含まれる患者は性別と年齢をもち、窓の中に診断と処方をそれぞれ 1 件以上もつ。今のテストで確かめている。</p><p><b>AC-8</b>: 除外された患者は理由ごとに数えられ、人数の合計が合う。変換の集計も記録される。今のテストで確かめている。</p><p><b>AC-9</b>: 集計ファイルは集計値だけで患者 ID を含まず、患者レベルの出力と別の場所に置かれる。今のテストで確かめている。</p><p><b>AC-10</b>: 前提のデータが揃っていないとき、受け入れテストは飛ばさずに失敗として報告する。基準の誤りが実行されないまま隠れるのを防ぐため。今はスキップするので、テストの仕組みを直す必要がある。</p></div>
+<details><summary>差分（109 行）</summary>
+<pre><span class="hunk">@@ -1,0 +1,108 @@</span>
+<span class="add">+{</span>
+<span class="add">+  &quot;title&quot;: &quot;事前学習用データセット（段階1）の受け入れ基準&quot;,</span>
+<span class="add">+  &quot;purpose&quot;: &quot;公開データ MIMIC-IV デモ版から作る事前学習用データセットが満たすべき条件。人が承認した基準だけをここに置く。受け入れテスト（tests/acceptance/）の各テストは、どれかの基準の ID に対応する。このファイルの変更には人の承認が要る（.claude/settings.json の ask ルール）。&quot;,</span>
+<span class="add">+  &quot;scope&quot;: &quot;MIMIC-IV デモ版 2.2、CMS の ICD-9 から ICD-10-CM への対応表（GEM FY2018）と ICD-10-CM の分類表（FY2019）、RxNav の応答のキャッシュから、窓 12 か月、1 か月あたり診断 50 件・処方 30 件を上限として作ったデータセット。&quot;,</span>
+<span class="add">+  &quot;terms&quot;: {</span>
+<span class="add">+    &quot;トークン&quot;: &quot;1 件の診断または処方を表す、5 つのサブトークン（第1〜第5階層）の組。&quot;,</span>
+<span class="add">+    &quot;PAD&quot;: &quot;その階層に値がないことを表す記号 [PAD]。&quot;,</span>
+<span class="add">+    &quot;窓&quot;: &quot;患者ごとの観察期間。最初のイベントがある暦月から 12 か月。&quot;,</span>
+<span class="add">+    &quot;分割&quot;: &quot;学習（train）・検証（val）・テスト（test）のデータの組。&quot;</span>
+<span class="add">+  },</span>
+<span class="add">+  &quot;test_status_values&quot;: {</span>
+<span class="add">+    &quot;対応済み&quot;: &quot;テストが基準をそのまま確かめている。&quot;,</span>
+<span class="add">+    &quot;一部のみ&quot;: &quot;テストはあるが、基準より緩い、または基準の一部しか確かめていない。&quot;,</span>
+<span class="add">+    &quot;未作成&quot;: &quot;基準を確かめるテストがない。&quot;</span>
+<span class="add">+  },</span>
+<span class="add">+  &quot;criteria&quot;: [</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-1&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;患者は 1 つの分割にだけ含まれる&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;どの患者も、学習・検証・テストの分割のうち、ちょうど 1 つにだけ含まれる。含まれる患者は 1 人以上いる。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;同じ患者が複数の分割に入ると、モデルが学習中に見た患者で評価することになり、性能を過大に見積もる（情報の漏れ）。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;データセットの一般的な要件（Agent の提案）&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [&quot;test_patients_are_in_exactly_one_split&quot;],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;対応済み&quot;</span>
+<span class="add">+    },</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-2&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;トークンは 5 階層で、PAD は末尾側にだけ並ぶ&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;どの診断トークンと処方トークンも、ちょうど 5 つのサブトークンからなる。PAD の後に、PAD でない階層は現れない。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;論文のモデルは、5 階層のサブトークンを集約して 1 件の診断・処方を表す。値のない階層は深い側にだけ置く。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;論文の入力形式（docs/ の論文）&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [&quot;test_every_token_has_five_subtokens_and_pad_only_at_the_end&quot;],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;対応済み&quot;</span>
+<span class="add">+    },</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-3&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;診断トークンの階層は ICD-10-CM の分類に沿う&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;どの診断トークンも、第1階層が章（CH で始まる）、第2階層がブロック（コードの範囲。例: E08-E13）または PAD、第3〜5階層が ICD-10-CM のコードの先頭 3・4・5 文字または PAD である。第4・第5階層は、一つ上の階層で始まる。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;論文の階層サブトークンは、上の階層ほど粗い分類になるよう作られている。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;論文の入力形式。ICD-10-CM の分類表（CMS）&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [&quot;test_diagnosis_levels_are_chapter_block_then_icd_prefixes&quot;],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;対応済み&quot;</span>
+<span class="add">+    },</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-4&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;診断トークンは第3階層を必ずもつ&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;どの診断トークンも、第3階層（ICD-10-CM の 3 文字の分類）が PAD でない。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;第3階層は、論文の事前学習で予測する対象である。ICD-9 の 1 コードに ICD-10 の候補が複数あり、候補が第3階層まで一致しない場合、そのトークンは学習に使えないため、データから除く。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;人が決定（2026-12-21）: 第3階層を持たない診断トークンはデータから削除する&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [&quot;test_diagnosis_levels_are_chapter_block_then_icd_prefixes&quot;],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;一部のみ（今のテストは第3階層が PAD のトークンを許しており、この基準より緩い）&quot;</span>
+<span class="add">+    },</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-5&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;処方トークンの階層は ATC の分類に沿い、第5階層は PAD&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;どの処方トークンも、第1〜第4階層が ATC の分類コードの先頭 1・3・4・5 文字で、第2〜第4階層は一つ上の階層で始まる。第5階層は常に PAD である。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;変換に使う RxNav は ATC の第1〜第4階層しか返さないため、第5階層は PAD とする。1 つの薬に複数の ATC 分類があるときは分類ごとにトークンを作り、配合剤の分類もそのまま使う。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;人が決定（2026-12-21）: 第5階層は PAD、複数の分類は全部残す、配合剤の分類もそのまま使う&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;未作成&quot;</span>
+<span class="add">+    },</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-6&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;窓と件数の上限を守る&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;どの月も、窓の中（最初の月から 0〜11 か月後）にある。どの月も、診断は 50 件以下、処方は 30 件以下である。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;論文は月ごとのレセプトを一定の期間と件数で区切って入力する。上限は入力の長さを抑えるための設定。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;CLAUDE.md の暫定の判断（時間の単位は暦月、窓は 12 か月）&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [&quot;test_window_limits_and_inclusion_rules&quot;],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;対応済み&quot;</span>
+<span class="add">+    },</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-7&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;含まれる患者は診断と処方の両方をもつ&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;含まれる患者は、性別（M または F）と 0 以上の年齢をもち、窓の中に診断と処方をそれぞれ 1 件以上もつ。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;論文の事前学習は、診断と処方の相互参照を学ぶ。どちらかしかない患者は、その学習に使えない。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;論文の事前学習（診断と治療の相互参照）&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [&quot;test_window_limits_and_inclusion_rules&quot;],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;対応済み&quot;</span>
+<span class="add">+    },</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-8&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;除外は理由ごとに記録され、人数が合う&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;イベントをもつ患者の数が、含まれた患者の数と、理由ごとに数えた除外の数の合計に等しい。含まれた患者の数は、3 つの分割の人数の合計に等しい。診断コードと薬剤コードの変換の結果が、集計に記録されている。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;データが黙って失われていないことを、集計値だけで確かめられるようにする。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;データセットの一般的な要件（Agent の提案）&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [&quot;test_nothing_is_dropped_silently&quot;],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;対応済み&quot;</span>
+<span class="add">+    },</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-9&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;集計ファイルは集計値だけで、患者のデータと分けて置く&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;集計ファイル（summary.json）は、患者 ID を含まない集計値だけからなる JSON で、患者レベルの出力とは別のディレクトリに置かれる。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;Agent は患者レベルのデータを読まず、集計ファイルだけで結果を確かめる。実データ（MIMIC-IV）の利用契約は、患者レベルのデータを外部サービスへ渡すことを制限している。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;CLAUDE.md のデータの置き場の規則&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [&quot;test_summary_is_aggregate_only_and_apart_from_patient_data&quot;],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;対応済み&quot;</span>
+<span class="add">+    },</span>
+<span class="add">+    {</span>
+<span class="add">+      &quot;id&quot;: &quot;AC-10&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;前提のデータがないとき、受け入れテストは失敗する&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;受け入れテストの前提となるデータ（MIMIC-IV デモ版、CMS の対応表と分類表、RxNav のキャッシュ）が揃っていないとき、受け入れテストは飛ばされずに失敗として報告される。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;以前、データがないために受け入れテストが一度も実行されないまま保護され、基準の誤りに気づけなかった。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;人の介在点ログ（2026-12-21）からの学び（Agent の提案）&quot;,</span>
+<span class="add">+      &quot;tests&quot;: [],</span>
+<span class="add">+      &quot;test_status&quot;: &quot;未作成（今のテストは、データがないとスキップする）&quot;</span>
+<span class="add">+    }</span>
+<span class="add">+  ]</span>
+<span class="add">+}</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-22T00:47:08Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 1 行目</td></tr>
+<tr><th>変更後の内容の SHA-256</th><td><code>9567c6465f45e87517e96c6840184f6db42f64cb6ab33bf87a242e4d1c3d4ae7</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

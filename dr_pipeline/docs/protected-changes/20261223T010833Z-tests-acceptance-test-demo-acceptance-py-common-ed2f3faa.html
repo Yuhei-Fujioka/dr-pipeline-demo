@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>受け入れテストの変更: tests/acceptance/test_demo_acceptance.py（共通部分（どの AC にも対応しない関数や設定））</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>受け入れテストの変更: tests/acceptance/test_demo_acceptance.py（共通部分（どの AC にも対応しない関数や設定））</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>受け入れテストの共通部分を書き換え、テストが一時ディレクトリに実データと同じ形式の小さなダミーデータ（MIMIC-IV の表、CMS の対応表と分類表、RxNav のキャッシュ）を作り、そこから処理を実行するようにする。実データへの依存とスキップの条件をなくす。テスト関数（各 AC の確認）は変えない。</p>
+<table>
+<tr><th>タスク</th><td>受け入れテストを、実データではなくテストが自分で作るダミーデータで実行するようにする切り替え（受け入れテストの共通部分）</td></tr>
+<tr><th>対象のファイル</th><td><code>tests/acceptance/test_demo_acceptance.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 187 行・削除 20 行、変更箇所 5 か所</td></tr>
+<tr><th>理由</th><td>人の決定（2026-12-22）により、テストは単体テストも受け入れテストも、加工に使う実際のデータ（RWD も参照用の表も）を使わず、確かめたい特徴をもつダミーデータで実行する。今の受け入れテストは公開の MIMIC-IV デモ版、CMS の表、RxNav のキャッシュを読み、それらがないとスキップされる。また、作業の終わりに毎回動く検査（scripts/check.sh）がデモ版を読んでいる。</td></tr>
+<tr><th>受け入れテストの結果</th><td>成功 6</td></tr>
+</table>
+</div>
+
+
+<h2>受け入れテストの実行結果</h2>
+<p class="meta">変更後のテストを、承認を求める前に hook が実行した結果です（2026-12-23 01:08 UTC、2 秒）。実装は現在の <code>src/</code>、データはテストが作るダミーデータです（実データは読ませていません）。失敗したテストも拒否せずに、結果をそのまま示しています。</p>
+<table class="list"><tr><th>テスト関数</th><th>確かめる AC</th><th>結果</th></tr>
+<tr><td><code>test_patients_are_in_exactly_one_split</code></td><td>AC-1</td><td><b>成功</b></td></tr>
+<tr><td><code>test_every_token_has_five_subtokens_and_pad_only_at_the_end</code></td><td>AC-2</td><td><b>成功</b></td></tr>
+<tr><td><code>test_diagnosis_levels_are_chapter_block_then_icd_prefixes</code></td><td>AC-3、AC-4</td><td><b>成功</b></td></tr>
+<tr><td><code>test_window_limits_and_inclusion_rules</code></td><td>AC-6、AC-7</td><td><b>成功</b></td></tr>
+<tr><td><code>test_nothing_is_dropped_silently</code></td><td>AC-8</td><td><b>成功</b></td></tr>
+<tr><td><code>test_summary_is_aggregate_only_and_apart_from_patient_data</code></td><td>AC-9</td><td><b>成功</b></td></tr>
+</table>
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）</a> <span class="meta">+90 / −15</span></li>
+<li><a href="#s2">DummyRxNav</a> <span class="meta">+10 / −0</span></li>
+<li><a href="#s3">dummy_tables</a> <span class="meta">+60 / −0</span></li>
+<li><a href="#s4">write_dummy_inputs</a> <span class="meta">+21 / −0</span></li>
+<li><a href="#s5">built</a> <span class="meta">+6 / −5</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>人の決定（2026-12-22）により、テストは単体テストも受け入れテストも、加工に使う実際のデータ（RWD も参照用の表も）を使わず、確かめたい特徴をもつダミーデータで実行する。今の受け入れテストは公開の MIMIC-IV デモ版、CMS の表、RxNav のキャッシュを読み、それらがないとスキップされる。また、作業の終わりに毎回動く検査（scripts/check.sh）がデモ版を読んでいる。</p>
+<h3>根拠</h3><p>作業用のコピーで、データを置かない場所で実行し、6 件すべて成功した。集計値：対象 22 人、除外は診断なし 2・患者情報なし 1・処方なし 2・性別か年齢なし 2、分割は学習 18・検証 2・テスト 2。診断の変換（一対一、第 4 階層まで一致、第 3 階層まで一致、第 3 階層で不一致による除外、ICD-9 の未知のコード）、処方の変換（配合剤のクラス、第 4 階層でないクラス、成分なし、クラスなし、キャッシュにない NDC）、窓の外の月、1 か月の上限超え（診断 60 件・処方 40 件が 50・30 に切られる）を、ダミーデータが含むことを確かめた。テスト関数 6 つの中身は変えていない。ruff の検査は通過。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 90 行・削除 15 行（変更後の行 1-105）</p>
+<div class="what"><p>説明文を、ダミーデータで確かめること・実データを読まないことに改めた。実データの場所とスキップの条件を削り、ダミーデータの定義を加えた：ICD-10-CM の章とブロックの表、ICD-9 から ICD-10-CM への対応（一対一、第 4 階層まで一致、第 3 階層まで一致、第 3 階層で不一致、章の不一致、未知の分類、対応なし）、残る・捨てられる診断コード、NDC と成分と ATC クラスの対応（配合剤、第 4 階層でないクラス、成分なし、クラスなし、キャッシュにない NDC）、患者の場面（通常 20 人、窓の外のイベント、1 か月の上限超え、処方なし、診断なし、窓の後の処方だけ、性別なし、年齢なし、患者情報なし、捨てられる診断だけ）と、期待する除外の数。</p></div>
+<details><summary>差分（121 行）</summary>
+<pre><span class="hunk">@@ -1,30 +1,105 @@</span>
+<span class="del">-&quot;&quot;&quot;Acceptance tests: invariants of the dataset built from the public MIMIC-IV demo.</span>
+<span class="add">+&quot;&quot;&quot;Acceptance tests: the criteria in docs/acceptance-criteria.json, checked on dummy data.</span>
+<span class=""> </span>
+<span class="del">-These define what &quot;the dataset is correct&quot; means, so they are protected from edits by the</span>
+<span class="del">-agent (see `.claude/settings.json`). They need the demo and the RxNav cache from a first</span>
+<span class="del">-online run, and are skipped when those are missing.</span>
+<span class="add">+The tests never read real data, not even the public MIMIC-IV demo: the fixture `built` writes</span>
+<span class="add">+small dummy inputs in the real file formats (see `write_dummy_inputs`) and runs the pipeline on</span>
+<span class="add">+them. The dummy data is built to contain the cases the criteria are about (codes that map, are</span>
+<span class="add">+cut short or are dropped; months outside the window; months over the limits; patients who are</span>
+<span class="add">+excluded, for each reason), so the tests check those cases instead of depending on what a real</span>
+<span class="add">+dataset happens to contain.</span>
+<span class="add">+</span>
+<span class="add">+These tests define what &quot;the dataset is correct&quot; means, so they are protected from edits by the</span>
+<span class="add">+agent (see `.claude/settings.json`).</span>
+<span class=""> &quot;&quot;&quot;</span>
+<span class=""> </span>
+<span class=""> from __future__ import annotations</span>
+<span class=""> </span>
+<span class="add">+import gzip</span>
+<span class=""> import json</span>
+<span class=""> from pathlib import Path</span>
+<span class=""> </span>
+<span class="add">+import pandas as pd</span>
+<span class=""> import pytest</span>
+<span class=""> </span>
+<span class="add">+from drugrepo.data.atc import NdcAtcResolver</span>
+<span class=""> from drugrepo.data.dataset import load_records</span>
+<span class=""> from drugrepo.data.pipeline import DatasetConfig, build_pretrain_dataset</span>
+<span class=""> </span>
+<span class="del">-ROOT = Path(__file__).resolve().parents[2]</span>
+<span class="del">-DEMO = ROOT / &quot;data/raw/mimic-iv-demo&quot;</span>
+<span class="del">-CMS = ROOT / &quot;data/raw/cms-icd-10-cm&quot;</span>
+<span class="del">-CACHE = ROOT / &quot;data/interim/rxnav/ndc_atc.json&quot;</span>
+<span class="del">-GEM = CMS / &quot;gem2018/2018_I9gem.txt&quot;</span>
+<span class="del">-TABULAR = CMS / &quot;tables2019/icd10cm_tabular_2019.xml&quot;</span>
+<span class="add">+WINDOW, MAX_DX, MAX_RX = 12, 50, 30</span>
+<span class=""> </span>
+<span class="del">-pytestmark = pytest.mark.skipif(</span>
+<span class="del">-    not all(p.exists() for p in (DEMO, GEM, TABULAR, CACHE)),</span>
+<span class="del">-    reason=&quot;needs the MIMIC-IV demo, the CMS files and the RxNav cache (run build-dataset once)&quot;,</span>
+<span class="del">-)</span>
+<span class="add">+# --- dummy reference tables -----------------------------------------------------------------</span>
+<span class=""> </span>
+<span class="del">-WINDOW, MAX_DX, MAX_RX = 12, 50, 30</span>
+<span class="add">+# ICD-10-CM chapters and blocks, in the layout of the CMS tabular XML. Z99 is in no block, so</span>
+<span class="add">+# codes in it have an unknown category.</span>
+<span class="add">+TABULAR = &quot;&quot;&quot;&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;</span>
+<span class="add">+&lt;ICD10CM.tabular&gt;</span>
+<span class="add">+&lt;chapter&gt;&lt;name&gt;4&lt;/name&gt;&lt;desc&gt;Endocrine (E00-E89)&lt;/desc&gt;</span>
+<span class="add">+&lt;sectionIndex&gt;&lt;sectionRef first=&quot;E08&quot; last=&quot;E13&quot; id=&quot;E08-E13&quot;&gt;Diabetes&lt;/sectionRef&gt;</span>
+<span class="add">+&lt;/sectionIndex&gt;</span>
+<span class="add">+&lt;/chapter&gt;</span>
+<span class="add">+&lt;chapter&gt;&lt;name&gt;9&lt;/name&gt;&lt;desc&gt;Circulatory (I00-I99)&lt;/desc&gt;</span>
+<span class="add">+&lt;sectionIndex&gt;&lt;sectionRef first=&quot;I10&quot; last=&quot;I16&quot; id=&quot;I10-I16&quot;&gt;Hypertension&lt;/sectionRef&gt;</span>
+<span class="add">+&lt;/sectionIndex&gt;</span>
+<span class="add">+&lt;/chapter&gt;</span>
+<span class="add">+&lt;chapter&gt;&lt;name&gt;14&lt;/name&gt;&lt;desc&gt;Genitourinary (N00-N99)&lt;/desc&gt;</span>
+<span class="add">+&lt;sectionIndex&gt;&lt;sectionRef first=&quot;N17&quot; last=&quot;N19&quot; id=&quot;N17-N19&quot;&gt;Renal failure&lt;/sectionRef&gt;</span>
+<span class="add">+&lt;/sectionIndex&gt;</span>
+<span class="add">+&lt;/chapter&gt;</span>
+<span class="add">+&lt;/ICD10CM.tabular&gt;</span>
+<span class="add">+&quot;&quot;&quot;</span>
+<span class="add">+</span>
+<span class="add">+# ICD-9 code -&gt; ICD-10-CM candidates, one case per outcome of the conversion.</span>
+<span class="add">+GEM = {</span>
+<span class="add">+    &quot;4019&quot;: [&quot;I10&quot;],  # one to one, 3 characters</span>
+<span class="add">+    &quot;25000&quot;: [&quot;E119&quot;],  # one to one, 4 characters</span>
+<span class="add">+    &quot;25060&quot;: [&quot;E1140&quot;, &quot;E1142&quot;],  # one to many, agree down to level 4</span>
+<span class="add">+    &quot;25002&quot;: [&quot;E1165&quot;, &quot;E1100&quot;],  # one to many, agree down to level 3</span>
+<span class="add">+    &quot;5868&quot;: [&quot;N170&quot;, &quot;N189&quot;],  # one to many, disagree at level 3 (same block): dropped</span>
+<span class="add">+    &quot;2503&quot;: [&quot;I10&quot;, &quot;N189&quot;],  # one to many, disagree at the chapter: dropped</span>
+<span class="add">+    &quot;7999&quot;: [&quot;Z999&quot;],  # candidate with an unknown category: dropped</span>
+<span class="add">+    &quot;36570&quot;: [],  # no ICD-10 equivalent (NoDx): dropped</span>
+<span class="add">+}</span>
+<span class="add">+ICD9_KEPT = [&quot;4019&quot;, &quot;25000&quot;, &quot;25060&quot;, &quot;25002&quot;]</span>
+<span class="add">+ICD9_DROPPED = [&quot;5868&quot;, &quot;2503&quot;, &quot;7999&quot;, &quot;36570&quot;, &quot;99999&quot;]  # 99999 is not in the GEM</span>
+<span class="add">+ICD10_KEPT = [&quot;I10&quot;, &quot;E119&quot;, &quot;E11649&quot;, &quot;N189&quot;]  # E11649 has 6 characters: cut to 5</span>
+<span class="add">+ICD10_DROPPED = [&quot;Z9989&quot;]  # unknown category</span>
+<span class="add">+</span>
+<span class="add">+# NDC -&gt; ingredients -&gt; ATC classes, as RxNav answers them. One case per outcome of the lookup.</span>
+<span class="add">+NDC_INGREDIENTS = {</span>
+<span class="add">+    &quot;00000000001&quot;: [(&quot;1001&quot;, &quot;statin&quot;)],  # two classes, one for combination products</span>
+<span class="add">+    &quot;00000000002&quot;: [(&quot;1002&quot;, &quot;biguanide&quot;)],</span>
+<span class="add">+    &quot;00000000003&quot;: [(&quot;1003&quot;, &quot;anilide&quot;)],  # one level-4 class and one class of another level</span>
+<span class="add">+    &quot;00000000004&quot;: [],  # no RxNorm ingredient</span>
+<span class="add">+    &quot;00000000005&quot;: [(&quot;1005&quot;, &quot;unclassified&quot;)],  # ingredient without an ATC class</span>
+<span class="add">+    &quot;00000000007&quot;: [(&quot;1001&quot;, &quot;statin&quot;), (&quot;1002&quot;, &quot;biguanide&quot;)],  # combination product</span>
+<span class="add">+}</span>
+<span class="add">+INGREDIENT_ATC = {</span>
+<span class="add">+    &quot;1001&quot;: [(&quot;C10AA&quot;, &quot;HMG CoA reductase inhibitors&quot;), (&quot;C10BA&quot;, &quot;Lipid combinations&quot;)],</span>
+<span class="add">+    &quot;1002&quot;: [(&quot;A10BA&quot;, &quot;Biguanides&quot;)],</span>
+<span class="add">+    &quot;1003&quot;: [(&quot;N02BE&quot;, &quot;Anilides&quot;), (&quot;N02&quot;, &quot;Analgesics&quot;)],</span>
+<span class="add">+    &quot;1005&quot;: [],</span>
+<span class="add">+}</span>
+<span class="add">+NDC_MAPPED = [&quot;00000000001&quot;, &quot;00000000002&quot;, &quot;00000000003&quot;, &quot;00000000007&quot;]</span>
+<span class="add">+NDC_UNMAPPED = [&quot;00000000004&quot;, &quot;00000000005&quot;, &quot;00000000006&quot;]  # ...6 is not in the cache</span>
+<span class="add">+</span>
+<span class="add">+# Many distinct codes for the patient whose month goes over the limits.</span>
+<span class="add">+MANY_DX = [f&quot;E11{i:02d}&quot; for i in range(MAX_DX + 10)]</span>
+<span class="add">+MANY_ATC = [f&quot;{a}{b:02d}{c}A&quot; for a in &quot;ABC&quot; for b in (1, 2) for c in &quot;ABCDEFG&quot;][: MAX_RX + 10]</span>
+<span class="add">+MANY_NDC = [f&quot;0000000{i:04d}&quot; for i in range(100, 100 + len(MANY_ATC))]</span>
+<span class="add">+for ndc, atc in zip(MANY_NDC, MANY_ATC, strict=True):</span>
+<span class="add">+    NDC_INGREDIENTS[ndc] = [(f&quot;2{ndc[-4:]}&quot;, &quot;many&quot;)]</span>
+<span class="add">+    INGREDIENT_ATC[f&quot;2{ndc[-4:]}&quot;] = [(atc, &quot;many&quot;)]</span>
+<span class="add">+</span>
+<span class="add">+# Patient ids have 8 digits like MIMIC-IV&#x27;s, so that they cannot turn up in the summary by chance.</span>
+<span class="add">+REGULAR = [91000001 + i for i in range(20)]</span>
+<span class="add">+LONG, BUSY = 91000101, 91000102  # an event 14 months after the first; a month over the limits</span>
+<span class="add">+NO_RX, NO_DX, RX_TOO_LATE = 91000201, 91000202, 91000203</span>
+<span class="add">+NO_SEX, NO_AGE, NO_PATIENT_ROW, ONLY_DROPPED_DX = 91000204, 91000205, 91000206, 91000207</span>
+<span class="add">+EXPECTED_EXCLUSIONS = {</span>
+<span class="add">+    &quot;excluded_no_prescription_in_window&quot;: 2,  # NO_RX, RX_TOO_LATE</span>
+<span class="add">+    &quot;excluded_no_diagnosis_in_window&quot;: 2,  # NO_DX, ONLY_DROPPED_DX</span>
+<span class="add">+    &quot;excluded_no_sex_or_age&quot;: 2,  # NO_SEX, NO_AGE</span>
+<span class="add">+    &quot;excluded_no_patient_row&quot;: 1,  # NO_PATIENT_ROW</span>
+<span class="add">+}</span>
+<span class="add">+EXPECTED_INCLUDED = len(REGULAR) + 2  # REGULAR, LONG, BUSY</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. DummyRxNav</h3>
+<p class="meta">追加 10 行・削除 0 行（変更後の行 106-115）</p>
+<div class="what"><p>新設。RxNav に問い合わせる代わりに、上の対応表から応答を返すダミー。キャッシュを本物と同じ形式で作るために使う（ネットワークには接続しない）。</p></div>
+<details open><summary>差分（11 行）</summary>
+<pre><span class="hunk">@@ -0,0 +106,10 @@</span>
+<span class="add">+class DummyRxNav:</span>
+<span class="add">+    &quot;&quot;&quot;Answers like RxNav&#x27;s, from the tables above; used once to write the cache.&quot;&quot;&quot;</span>
+<span class="add">+</span>
+<span class="add">+    def ndc_to_ingredients(self, ndc11: str) -&gt; list[tuple[str, str]]:</span>
+<span class="add">+        return NDC_INGREDIENTS.get(ndc11, [])</span>
+<span class="add">+</span>
+<span class="add">+    def ingredient_atc(self, rxcui: str) -&gt; list[tuple[str, str]]:</span>
+<span class="add">+        return INGREDIENT_ATC.get(rxcui, [])</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s3">
+<h3>3. dummy_tables</h3>
+<p class="meta">追加 60 行・削除 0 行（変更後の行 116-175）</p>
+<div class="what"><p>新設。ダミーの患者・入院・診断・処方の表を、MIMIC-IV と同じ列で作る。</p></div>
+<details><summary>差分（61 行）</summary>
+<pre><span class="hunk">@@ -0,0 +116,60 @@</span>
+<span class="add">+def dummy_tables() -&gt; dict[str, pd.DataFrame]:</span>
+<span class="add">+    &quot;&quot;&quot;MIMIC-IV hosp tables (only the columns the pipeline reads) for the patients above.&quot;&quot;&quot;</span>
+<span class="add">+    patients, admissions, diagnoses, prescriptions = [], [], [], []</span>
+<span class="add">+    next_hadm = iter(range(5000, 6000))</span>
+<span class="add">+</span>
+<span class="add">+    def admit(subject: int, when: str, icd: list[tuple[str, int]], ndcs: list[str]) -&gt; None:</span>
+<span class="add">+        hadm = next(next_hadm)</span>
+<span class="add">+        admissions.append((subject, hadm, when))</span>
+<span class="add">+        for seq, (code, version) in enumerate(icd, start=1):</span>
+<span class="add">+            diagnoses.append((subject, hadm, seq, code, version))</span>
+<span class="add">+        for ndc in ndcs:</span>
+<span class="add">+            prescriptions.append((subject, hadm, when, ndc))</span>
+<span class="add">+</span>
+<span class="add">+    every_dx = [(c, 9) for c in ICD9_KEPT + ICD9_DROPPED] + [</span>
+<span class="add">+        (c, 10) for c in ICD10_KEPT + ICD10_DROPPED</span>
+<span class="add">+    ]</span>
+<span class="add">+    for i, subject in enumerate(REGULAR):</span>
+<span class="add">+        patients.append((subject, &quot;MF&quot;[i % 2], 30 + i, 2150))</span>
+<span class="add">+        month = 1 + i % 12</span>
+<span class="add">+        admit(subject, f&quot;2150-{month:02d}-05 10:00:00&quot;, every_dx, NDC_MAPPED + NDC_UNMAPPED)</span>
+<span class="add">+        later = f&quot;{2150 + (month + 2 &gt; 12)}-{(month + 2 - 1) % 12 + 1:02d}-10 09:00:00&quot;</span>
+<span class="add">+        admit(subject, later, [(&quot;I10&quot;, 10), (&quot;I10&quot;, 10)], [&quot;00000000002&quot;, &quot;00000000002&quot;])</span>
+<span class="add">+</span>
+<span class="add">+    patients.append((LONG, &quot;F&quot;, 50, 2150))</span>
+<span class="add">+    admit(LONG, &quot;2150-01-05 10:00:00&quot;, [(&quot;E119&quot;, 10)], [&quot;00000000001&quot;])</span>
+<span class="add">+    admit(LONG, &quot;2150-12-20 10:00:00&quot;, [(&quot;N189&quot;, 10)], [&quot;00000000002&quot;])  # month 11: inside</span>
+<span class="add">+    admit(LONG, &quot;2151-03-10 08:00:00&quot;, [(&quot;I10&quot;, 10)], [&quot;00000000003&quot;])  # month 14: outside</span>
+<span class="add">+</span>
+<span class="add">+    patients.append((BUSY, &quot;M&quot;, 60, 2150))</span>
+<span class="add">+    admit(BUSY, &quot;2150-06-01 10:00:00&quot;, [(c, 10) for c in MANY_DX], MANY_NDC)</span>
+<span class="add">+</span>
+<span class="add">+    patients.append((NO_RX, &quot;F&quot;, 40, 2150))</span>
+<span class="add">+    admit(NO_RX, &quot;2150-02-01 10:00:00&quot;, [(&quot;I10&quot;, 10)], [])</span>
+<span class="add">+    patients.append((NO_DX, &quot;M&quot;, 40, 2150))</span>
+<span class="add">+    admit(NO_DX, &quot;2150-02-01 10:00:00&quot;, [], [&quot;00000000001&quot;])</span>
+<span class="add">+    patients.append((RX_TOO_LATE, &quot;F&quot;, 40, 2150))</span>
+<span class="add">+    admit(RX_TOO_LATE, &quot;2150-02-01 10:00:00&quot;, [(&quot;I10&quot;, 10)], [])</span>
+<span class="add">+    admit(RX_TOO_LATE, &quot;2151-04-01 10:00:00&quot;, [], [&quot;00000000001&quot;])</span>
+<span class="add">+    patients.append((NO_SEX, None, 40, 2150))</span>
+<span class="add">+    admit(NO_SEX, &quot;2150-02-01 10:00:00&quot;, [(&quot;I10&quot;, 10)], [&quot;00000000001&quot;])</span>
+<span class="add">+    patients.append((NO_AGE, &quot;M&quot;, None, 2150))</span>
+<span class="add">+    admit(NO_AGE, &quot;2150-02-01 10:00:00&quot;, [(&quot;I10&quot;, 10)], [&quot;00000000001&quot;])</span>
+<span class="add">+    admit(NO_PATIENT_ROW, &quot;2150-02-01 10:00:00&quot;, [(&quot;I10&quot;, 10)], [&quot;00000000001&quot;])</span>
+<span class="add">+    patients.append((ONLY_DROPPED_DX, &quot;F&quot;, 40, 2150))</span>
+<span class="add">+    admit(ONLY_DROPPED_DX, &quot;2150-02-01 10:00:00&quot;, [(&quot;5868&quot;, 9), (&quot;Z9989&quot;, 10)], [&quot;00000000001&quot;])</span>
+<span class="add">+</span>
+<span class="add">+    return {</span>
+<span class="add">+        &quot;patients&quot;: pd.DataFrame(</span>
+<span class="add">+            patients, columns=[&quot;subject_id&quot;, &quot;gender&quot;, &quot;anchor_age&quot;, &quot;anchor_year&quot;]</span>
+<span class="add">+        ),</span>
+<span class="add">+        &quot;admissions&quot;: pd.DataFrame(admissions, columns=[&quot;subject_id&quot;, &quot;hadm_id&quot;, &quot;admittime&quot;]),</span>
+<span class="add">+        &quot;diagnoses_icd&quot;: pd.DataFrame(</span>
+<span class="add">+            diagnoses, columns=[&quot;subject_id&quot;, &quot;hadm_id&quot;, &quot;seq_num&quot;, &quot;icd_code&quot;, &quot;icd_version&quot;]</span>
+<span class="add">+        ),</span>
+<span class="add">+        &quot;prescriptions&quot;: pd.DataFrame(</span>
+<span class="add">+            prescriptions, columns=[&quot;subject_id&quot;, &quot;hadm_id&quot;, &quot;starttime&quot;, &quot;ndc&quot;]</span>
+<span class="add">+        ),</span>
+<span class="add">+    }</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s4">
+<h3>4. write_dummy_inputs</h3>
+<p class="meta">追加 21 行・削除 0 行（変更後の行 176-199）</p>
+<div class="what"><p>新設。ダミーの表を MIMIC-IV と同じ配置の csv.gz に、対応表と分類表を CMS と同じ形式（対応表は CRLF の改行）に書き、RxNav のキャッシュを処理と同じ関数で作る。</p></div>
+<details open><summary>差分（25 行）</summary>
+<pre><span class="hunk">@@ -31,3 +176,24 @@</span>
+<span class="add">+def write_dummy_inputs(base: Path) -&gt; dict[str, Path]:</span>
+<span class="add">+    &quot;&quot;&quot;Write the dummy inputs in the real formats; return their paths.&quot;&quot;&quot;</span>
+<span class="add">+    paths = {</span>
+<span class="add">+        &quot;mimic&quot;: base / &quot;mimic&quot;,</span>
+<span class="add">+        &quot;gem&quot;: base / &quot;2018_I9gem.txt&quot;,</span>
+<span class="add">+        &quot;tabular&quot;: base / &quot;icd10cm_tabular.xml&quot;,</span>
+<span class="add">+        &quot;cache&quot;: base / &quot;ndc_atc.json&quot;,</span>
+<span class="add">+    }</span>
+<span class="add">+    hosp = paths[&quot;mimic&quot;] / &quot;hosp&quot;</span>
+<span class="add">+    hosp.mkdir(parents=True)</span>
+<span class="add">+    for name, df in dummy_tables().items():</span>
+<span class="add">+        with gzip.open(hosp / f&quot;{name}.csv.gz&quot;, &quot;wt&quot;) as f:</span>
+<span class="add">+            df.to_csv(f, index=False)</span>
+<span class="add">+    paths[&quot;tabular&quot;].write_text(TABULAR)</span>
+<span class="add">+    gem_lines = [f&quot;{i9:&lt;5} {i10:&lt;7} 10000&quot; for i9, targets in GEM.items() for i10 in targets]</span>
+<span class="add">+    gem_lines += [f&quot;{i9:&lt;5} NoDx    11000&quot; for i9, targets in GEM.items() if not targets]</span>
+<span class="add">+    paths[&quot;gem&quot;].write_text(&quot;\r\n&quot;.join(gem_lines) + &quot;\r\n&quot;)  # CRLF like the CMS file</span>
+<span class="add">+    resolver = NdcAtcResolver(DummyRxNav(), paths[&quot;cache&quot;])</span>
+<span class="add">+    resolver.prefetch(NDC_INGREDIENTS)</span>
+<span class="add">+    resolver.save()</span>
+<span class="add">+    return paths</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> @pytest.fixture(scope=&quot;module&quot;)</span></pre></details>
+</section>
+<section id="s5">
+<h3>5. built</h3>
+<p class="meta">追加 6 行・削除 5 行（変更後の行 200-212）</p>
+<div class="what"><p>入力を実データの場所から、一時ディレクトリに作ったダミーデータに変えた。処理の設定（窓・上限）は変えていない。</p></div>
+<details open><summary>差分（19 行）</summary>
+<pre><span class="hunk">@@ -34,12 +200,13 @@</span>
+<span class=""> def built(tmp_path_factory):</span>
+<span class="del">-    base = tmp_path_factory.mktemp(&quot;demo&quot;)</span>
+<span class="add">+    base = tmp_path_factory.mktemp(&quot;dummy&quot;)</span>
+<span class="add">+    inputs = write_dummy_inputs(base)</span>
+<span class="">     cfg = DatasetConfig(</span>
+<span class="del">-        mimic_dir=str(DEMO),</span>
+<span class="del">-        gem_path=str(GEM),</span>
+<span class="del">-        tabular_path=str(TABULAR),</span>
+<span class="add">+        mimic_dir=str(inputs[&quot;mimic&quot;]),</span>
+<span class="add">+        gem_path=str(inputs[&quot;gem&quot;]),</span>
+<span class="add">+        tabular_path=str(inputs[&quot;tabular&quot;]),</span>
+<span class="">         out_dir=str(base / &quot;out&quot;),</span>
+<span class="">         report_dir=str(base / &quot;report&quot;),</span>
+<span class="del">-        atc_cache=str(CACHE),</span>
+<span class="add">+        atc_cache=str(inputs[&quot;cache&quot;]),</span>
+<span class="">         offline=True,</span>
+<span class="">         window_months=WINDOW,</span>
+<span class="">         max_diagnoses=MAX_DX,</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-23T01:08:33Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 23 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>ed2f3faa71badcedd28364eab43743dc093cb35752d3ce254165c26505e919f6</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

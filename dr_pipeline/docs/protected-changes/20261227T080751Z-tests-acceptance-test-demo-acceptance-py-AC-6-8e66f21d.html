@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>受け入れテストの変更: AC-6 窓は両方が最初にそろった月から始まり、窓と件数の上限を守る</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>受け入れテストの変更: AC-6 窓は両方が最初にそろった月から始まり、窓と件数の上限を守る</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>test_window_limits_and_inclusion_rules に、各患者の最初の月が 0 か月目であることと、ONE_KIND の月が 3 月・4 月・翌年 2 月（0・1・11 か月目）であることの確認を加える。</p>
+<table>
+<tr><th>タスク</th><td>AC-6 の受け入れテストに、窓が診断と処方の最初にそろった月から始まることの確認を加える</td></tr>
+<tr><th>対象のファイル</th><td><code>tests/acceptance/test_demo_acceptance.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 5 行・削除 0 行、変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>AC-6 は 2026-12-27 に、窓は診断と処方が最初に同じ月にそろった月から 12 か月で、その月（0 か月目）はデータセットに含まれる、と変わった。今のテストは窓の中にあることと件数の上限しか確かめていない。</td></tr>
+<tr><th>受け入れテストの結果</th><td>成功 1</td></tr>
+</table>
+</div>
+<div class="ac"><p class="meta">このテストが確かめる基準</p><p><b>AC-6 窓は両方が最初にそろった月から始まり、窓と件数の上限を守る</b></p><p>窓は、患者の診断と処方が最初に同じ月にそろった月から 12 か月で、その月（0 か月目）はデータセットに含まれる。どの月も、窓の中（0〜11 か月後）にある。どの月も、重複を除いた診断は 50 件以下、処方は 30 件以下である。</p></div>
+
+<h2>受け入れテストの実行結果</h2>
+<p class="meta">変更後のテストを、承認を求める前に hook が実行した結果です（2026-12-27 08:07 UTC、2 秒）。実装は現在の <code>src/</code>、データはテストが作るダミーデータです（実データは読ませていません）。失敗したテストも拒否せずに、結果をそのまま示しています。</p>
+<table class="list"><tr><th>テスト関数</th><th>確かめる AC</th><th>結果</th></tr>
+<tr><td><code>test_window_limits_and_inclusion_rules</code></td><td>AC-6、AC-7</td><td><b>成功</b></td></tr>
+</table>
+
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>AC-6 は 2026-12-27 に、窓は診断と処方が最初に同じ月にそろった月から 12 か月で、その月（0 か月目）はデータセットに含まれる、と変わった。今のテストは窓の中にあることと件数の上限しか確かめていない。</p>
+<h3>根拠</h3><p>AC-6 の変更は依頼 35 行目で承認済み。ダミーデータの患者 ONE_KIND は、1 月に診断だけ、3 月に両方、翌年 2 月に両方をもつ（依頼 39 行目）。1 月から数えると翌年 2 月は 13 か月後で窓の外、3 月から数えると 11 か月後で窓の中になる。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. test_window_limits_and_inclusion_rules</h3>
+<p class="meta">追加 5 行・削除 0 行（変更後の行 265-280）</p>
+<div class="what"><p>test_window_limits_and_inclusion_rules に、各患者の最初の月が 0 か月目であることと、ONE_KIND の月が 3 月・4 月・翌年 2 月（0・1・11 か月目）であることの確認を加える。</p><p class="meta">この関数は、AC-7 どの月も診断と処方の両方をもつ の確認も兼ねています。この変更は、それらの AC にも影響します。</p></div>
+<details open><summary>差分（17 行）</summary>
+<pre><span class="hunk">@@ -265,11 +265,16 @@</span>
+<span class="">         for r in records:</span>
+<span class="">             assert r.sex in (&quot;M&quot;, &quot;F&quot;) and r.age &gt;= 0</span>
+<span class="">             assert all(0 &lt;= m.offset &lt; WINDOW for m in r.months)</span>
+<span class="add">+            assert not r.months or r.months[0].offset == 0  # the window starts at a kept month</span>
+<span class="">             assert all(</span>
+<span class="">                 len(m.diagnoses) &lt;= MAX_DX and len(m.prescriptions) &lt;= MAX_RX for m in r.months</span>
+<span class="">             )</span>
+<span class="">             assert r.months  # at least one month ...</span>
+<span class="">             assert all(m.diagnoses and m.prescriptions for m in r.months)  # ... each with both</span>
+<span class="add">+    # ONE_KIND: the window is counted from March (the first month with both), not from January</span>
+<span class="add">+    # (a diagnosis only), so the next February is inside it</span>
+<span class="add">+    one_kind = next(r for rs in splits.values() for r in rs if r.subject_id == ONE_KIND)</span>
+<span class="add">+    assert [m.offset for m in one_kind.months] == [0, 1, 11]  # March, April, next February</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def test_nothing_is_dropped_silently(built):</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-27T08:07:51Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 45 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>8e66f21d7857b51da8c357fd26be327693ad1cdf2b994f7409cd38f9bf4c8881</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

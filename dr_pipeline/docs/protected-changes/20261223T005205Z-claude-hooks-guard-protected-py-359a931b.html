@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-protected.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: .claude/hooks/guard-protected.py</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>保護されたファイルの変更に、書き込みの前の事前確認（python3 .claude/hooks/guard-protected.py --preview &lt;対象&gt; &lt;変更後の内容のファイル&gt;）を必須にする。事前確認で詳細レポートと提案文を作って記録し、書き込みのときは事前確認と同じ内容かをハッシュで確かめてから、同じ提案文で承認を求める。</p>
+<table>
+<tr><th>タスク</th><td>承認画面の前に詳細レポートと提案文を作る「事前確認」の追加（hook の改善）</td></tr>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-protected.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 96 行・削除 20 行、変更箇所 4 か所</td></tr>
+<tr><th>理由</th><td>今の hook は、詳細レポートを書き込みの瞬間に作る。そのため、Claude が承認を依頼する時点ではレポートがなく、パスを示せない。また、hook が返す要約は承認画面の前に表示されないことが分かった（2026-12-22）。人が承認画面だけで判断できるよう、書き込みの前にレポートと提案文を作り、Claude が書き込みの直前に会話で示せるようにする。</td></tr>
+</table>
+</div>
+
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）</a> <span class="meta">+19 / −7</span></li>
+<li><a href="#s2">decide</a> <span class="meta">+3 / −0</span></li>
+<li><a href="#s3">open_request</a> <span class="meta">+5 / −1</span></li>
+<li><a href="#s4">main</a> <span class="meta">+69 / −12</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>今の hook は、詳細レポートを書き込みの瞬間に作る。そのため、Claude が承認を依頼する時点ではレポートがなく、パスを示せない。また、hook が返す要約は承認画面の前に表示されないことが分かった（2026-12-22）。人が承認画面だけで判断できるよう、書き込みの前にレポートと提案文を作り、Claude が書き込みの直前に会話で示せるようにする。</p>
+<h3>根拠</h3><p>作業用のコピーで試験した。事前確認なしの書き込みは拒否、事前確認と同じ内容なら同じ提案文で承認を求める、1 つの依頼で 2 回目の書き込みは拒否、事前確認と違う内容は拒否、事前確認をやり直すと最新のものが有効、hook ファイルの変更も同じ流れで動く。ruff の検査は通過。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 19 行・削除 7 行（変更後の行 2-19, 28-37, 65-70）</p>
+<div class="what"><p>説明文に、事前確認の使い方と、事前確認と書き込みそれぞれで hook が行うことを書いた。</p></div>
+<details open><summary>差分（44 行）</summary>
+<pre><span class="hunk">@@ -2,8 +2,18 @@</span>
+<span class=""> and the human who approves it must be able to see, and read, exactly what changes.</span>
+<span class=""> </span>
+<span class=""> The protected paths are also `ask` rules in .claude/settings.json, so a human approves every</span>
+<span class="del">-change. Before editing one, Claude appends a change request to docs/protected-change-requests.jsonl.</span>
+<span class="del">-This hook then:</span>
+<span class="add">+change. Before editing one, Claude appends a change request to docs/protected-change-requests.jsonl</span>
+<span class="add">+and runs this script&#x27;s preview (from Bash, before the edit):</span>
+<span class="add">+</span>
+<span class="add">+    python3 .claude/hooks/guard-protected.py --preview &lt;target&gt; &lt;file with the new content&gt;</span>
+<span class="add">+</span>
+<span class="add">+The preview does steps 1-6 below and prints the proposal (task name, summary and the detailed</span>
+<span class="add">+report&#x27;s path). Claude shows that text to the human right before the edit, because what a hook</span>
+<span class="add">+returns is not reliably shown before the permission prompt. When the edit is then made, the hook</span>
+<span class="add">+checks that a preview of exactly this content exists (by SHA-256), records that, and asks the</span>
+<span class="add">+human (step 7); otherwise it refuses the edit.</span>
+<span class="add">+</span>
+<span class="add">+The preview:</span>
+<span class=""> </span>
+<span class=""> 1. refuses the edit unless there is an unused, recent, complete request for that file;</span>
+<span class=""> 2. computes the diff itself from the file on disk and the tool input, so the diff the human</span>
+<span class="hunk">@@ -18,11 +28,10 @@</span>
+<span class=""> 5. writes HTML documents to docs/protected-changes/: one per AC, or, when child ACs change, one</span>
+<span class="">    per child AC and a summary for the parent. Other protected files get one document with a</span>
+<span class="">    section per place. Unrelated ACs never share a document;</span>
+<span class="del">-6. appends a review record with the documents&#x27; paths and the change&#x27;s hash to the request log,</span>
+<span class="del">-   which also marks the request as used: every edit needs its own request;</span>
+<span class="del">-7. asks the human, showing the task name (the name Claude used when it asked the human to</span>
+<span class="del">-   review the change), a short summary and the documents&#x27; paths, both in the prompt and</span>
+<span class="del">-   as a message shown directly to the human (the prompt does not always show the reason).</span>
+<span class="add">+6. appends a preview record with the documents&#x27; paths, the change&#x27;s hash and the proposal text</span>
+<span class="add">+   to the request log, and prints the proposal;</span>
+<span class="add">+7. at the edit itself: asks the human with the same proposal text, and appends a record that</span>
+<span class="add">+   marks the request as used: every edit needs its own request.</span>
+<span class=""> </span>
+<span class=""> Limits: the request is written by Claude, so the reason, evidence and explanations are Claude&#x27;s</span>
+<span class=""> claims; only the diff, its split into places and the AC each place belongs to are computed</span>
+<span class="hunk">@@ -56,3 +65,6 @@</span>
+<span class=""> JSON_PUNCTUATION = {&quot;{&quot;, &quot;}&quot;, &quot;},&quot;, &quot;[&quot;, &quot;]&quot;, &quot;],&quot;, &quot;{},&quot;, &quot;[],&quot;}</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class="add">+PREVIEW = False  # set by --preview: report to the terminal instead of answering the hook</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. decide</h3>
+<p class="meta">追加 3 行・削除 0 行（変更後の行 71-77）</p>
+<div class="what"><p>事前確認のときは、拒否の理由を画面に出して終了するようにした。</p></div>
+<details open><summary>差分（8 行）</summary>
+<pre><span class="hunk">@@ -59,4 +71,7 @@</span>
+<span class=""> def decide(decision: str, reason: str) -&gt; None:</span>
+<span class="add">+    if PREVIEW:  # only refusals end a preview this way</span>
+<span class="add">+        print(f&quot;拒否（{decision}）: {reason}&quot;)</span>
+<span class="add">+        sys.exit(2)</span>
+<span class="">     out: dict = {</span>
+<span class="">         &quot;hookSpecificOutput&quot;: {</span>
+<span class="">             &quot;hookEventName&quot;: &quot;PreToolUse&quot;,</span></pre></details>
+</section>
+<section id="s3">
+<h3>3. open_request</h3>
+<p class="meta">追加 5 行・削除 1 行（変更後の行 107-117）</p>
+<div class="what"><p>事前確認の記録では依頼を使用済みにせず、実際の書き込みの記録で使用済みにする。</p></div>
+<details open><summary>差分（13 行）</summary>
+<pre><span class="hunk">@@ -92,7 +107,11 @@</span>
+<span class=""> </span>
+<span class=""> def open_request(entries: list[tuple[int, dict]], target: str) -&gt; tuple[int, dict] | None:</span>
+<span class="">     &quot;&quot;&quot;The latest request for `target` that no review record has used yet.&quot;&quot;&quot;</span>
+<span class="del">-    used = {e.get(&quot;request_line&quot;) for _, e in entries if e.get(&quot;kind&quot;) == &quot;review&quot;}</span>
+<span class="add">+    used = {</span>
+<span class="add">+        e.get(&quot;request_line&quot;)</span>
+<span class="add">+        for _, e in entries</span>
+<span class="add">+        if e.get(&quot;kind&quot;) == &quot;review&quot; and e.get(&quot;stage&quot;) != &quot;preview&quot;</span>
+<span class="add">+    }</span>
+<span class="">     requests = [</span>
+<span class="">         (n, e)</span>
+<span class="">         for n, e in entries</span></pre></details>
+</section>
+<section id="s4">
+<h3>4. main</h3>
+<p class="meta">追加 69 行・削除 12 行（変更後の行 382-407, 443-452, 477-518, 581-586, 713-721, 728-739, 741-753）</p>
+<div class="what"><p>--preview で事前確認として動くようにした（レポートと提案文を作り、記録し、提案文を表示する）。実際の書き込みでは、その依頼の事前確認があり内容のハッシュが一致するときだけ、同じ提案文で承認を求め、依頼を使用済みにする。依頼の書き方の案内に、事前確認の手順を加えた。</p></div>
+<details><summary>差分（137 行）</summary>
+<pre><span class="hunk">@@ -363,10 +382,26 @@</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def main() -&gt; None:</span>
+<span class="del">-    data = json.load(sys.stdin)</span>
+<span class="del">-    root = pathlib.Path(os.environ.get(&quot;CLAUDE_PROJECT_DIR&quot;) or data.get(&quot;cwd&quot;) or &quot;.&quot;).resolve()</span>
+<span class="del">-    tool = data.get(&quot;tool_name&quot;) or &quot;&quot;</span>
+<span class="del">-    tool_input = data.get(&quot;tool_input&quot;) or {}</span>
+<span class="add">+    global PREVIEW</span>
+<span class="add">+    if sys.argv[1:2] == [&quot;--preview&quot;]:</span>
+<span class="add">+        if len(sys.argv) != 4:</span>
+<span class="add">+            print(&quot;usage: guard-protected.py --preview &lt;target&gt; &lt;file with the new content&gt;&quot;)</span>
+<span class="add">+            sys.exit(2)</span>
+<span class="add">+        PREVIEW = True</span>
+<span class="add">+        here = pathlib.Path(__file__).resolve().parents[2]</span>
+<span class="add">+        root = pathlib.Path(os.environ.get(&quot;CLAUDE_PROJECT_DIR&quot;) or here).resolve()</span>
+<span class="add">+        tool = &quot;Write&quot;</span>
+<span class="add">+        tool_input = {</span>
+<span class="add">+            &quot;file_path&quot;: str((root / sys.argv[2]).resolve()),</span>
+<span class="add">+            &quot;content&quot;: pathlib.Path(sys.argv[3]).read_text(encoding=&quot;utf-8&quot;),</span>
+<span class="add">+        }</span>
+<span class="add">+    else:</span>
+<span class="add">+        data = json.load(sys.stdin)</span>
+<span class="add">+        root = pathlib.Path(</span>
+<span class="add">+            os.environ.get(&quot;CLAUDE_PROJECT_DIR&quot;) or data.get(&quot;cwd&quot;) or &quot;.&quot;</span>
+<span class="add">+        ).resolve()</span>
+<span class="add">+        tool = data.get(&quot;tool_name&quot;) or &quot;&quot;</span>
+<span class="add">+        tool_input = data.get(&quot;tool_input&quot;) or {}</span>
+<span class="">     file_path = tool_input.get(&quot;file_path&quot;) or &quot;&quot;</span>
+<span class="">     try:</span>
+<span class="">         target = pathlib.Path(file_path).resolve().relative_to(root).as_posix()</span>
+<span class="hunk">@@ -408,7 +443,10 @@</span>
+<span class="">         &quot;Write the text in Japanese, for a reader who has not followed this conversation. &quot;</span>
+<span class="">         &quot;&#x27;changes&#x27; is needed when the change touches more than one place; a place is a &quot;</span>
+<span class="">         &#x27;top-level function or class (Python), the nearest &quot;id&quot; (JSON) or a function (shell). &#x27;</span>
+<span class="del">-        &quot;Each edit needs its own request.&quot;</span>
+<span class="add">+        &quot;Each edit needs its own request. Then run the preview, &quot;</span>
+<span class="add">+        f&quot;`python3 .claude/hooks/guard-protected.py --preview {target} &lt;file with the new &quot;</span>
+<span class="add">+        &quot;content&gt;`, show its output to the human as the text right before the edit, and make &quot;</span>
+<span class="add">+        &quot;the edit with exactly that content.&quot;</span>
+<span class="">     )</span>
+<span class="">     if kind != &quot;other&quot;:</span>
+<span class="">         howto += (</span>
+<span class="hunk">@@ -439,6 +477,42 @@</span>
+<span class="">         new = new_content(tool, tool_input, old)</span>
+<span class="">     except (KeyError, TypeError, ValueError) as error:</span>
+<span class="">         decide(&quot;deny&quot;, f&quot;Could not compute the change to {target} ({error}); the edit is refused.&quot;)</span>
+<span class="add">+    sha = hashlib.sha256(new.encode(&quot;utf-8&quot;)).hexdigest()</span>
+<span class="add">+    if not PREVIEW:</span>
+<span class="add">+        previews = [</span>
+<span class="add">+            (n, e)</span>
+<span class="add">+            for n, e in entries</span>
+<span class="add">+            if e.get(&quot;kind&quot;) == &quot;review&quot;</span>
+<span class="add">+            and e.get(&quot;stage&quot;) == &quot;preview&quot;</span>
+<span class="add">+            and e.get(&quot;request_line&quot;) == line</span>
+<span class="add">+        ]</span>
+<span class="add">+        if not previews:</span>
+<span class="add">+            decide(</span>
+<span class="add">+                &quot;deny&quot;,</span>
+<span class="add">+                f&quot;There is no preview for the change request on line {line} of {LOG}. {howto}&quot;,</span>
+<span class="add">+            )</span>
+<span class="add">+        preview_line, preview = previews[-1]</span>
+<span class="add">+        if preview.get(&quot;new_content_sha256&quot;) != sha:</span>
+<span class="add">+            decide(</span>
+<span class="add">+                &quot;deny&quot;,</span>
+<span class="add">+                f&quot;This edit differs from the content previewed on line {preview_line} of {LOG}: &quot;</span>
+<span class="add">+                &quot;the human would approve something other than what they were shown. Preview &quot;</span>
+<span class="add">+                &quot;exactly the content you will write, show the output, then make the edit.&quot;,</span>
+<span class="add">+            )</span>
+<span class="add">+        asked = {</span>
+<span class="add">+            &quot;kind&quot;: &quot;review&quot;,</span>
+<span class="add">+            &quot;stage&quot;: &quot;ask&quot;,</span>
+<span class="add">+            &quot;created&quot;: datetime.datetime.now(datetime.UTC).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;),</span>
+<span class="add">+            &quot;target&quot;: target,</span>
+<span class="add">+            &quot;request_line&quot;: line,</span>
+<span class="add">+            &quot;preview_line&quot;: preview_line,</span>
+<span class="add">+            &quot;new_content_sha256&quot;: sha,</span>
+<span class="add">+            &quot;document&quot;: preview.get(&quot;document&quot;),</span>
+<span class="add">+        }</span>
+<span class="add">+        with (root / LOG).open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as log:</span>
+<span class="add">+            log.write(json.dumps(asked, ensure_ascii=False) + &quot;\n&quot;)</span>
+<span class="add">+        decide(&quot;ask&quot;, str(preview.get(&quot;message&quot;) or &quot;&quot;))</span>
+<span class="add">+</span>
+<span class="">     sections = split_by_place(target, old.splitlines(), new.splitlines())</span>
+<span class="">     places = [s[&quot;title&quot;] for s in sections]</span>
+<span class=""> </span>
+<span class="hunk">@@ -507,7 +581,6 @@</span>
+<span class="">     # --- the documents ---</span>
+<span class="">     added = sum(s[&quot;added&quot;] for s in sections)</span>
+<span class="">     removed = sum(s[&quot;removed&quot;] for s in sections)</span>
+<span class="del">-    sha = hashlib.sha256(new.encode(&quot;utf-8&quot;)).hexdigest()</span>
+<span class="">     now = datetime.datetime.now(datetime.UTC).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;)</span>
+<span class="">     stamp = now.replace(&quot;:&quot;, &quot;&quot;).replace(&quot;-&quot;, &quot;&quot;)</span>
+<span class="">     slug = re.sub(r&quot;[^A-Za-z0-9]+&quot;, &quot;-&quot;, target).strip(&quot;-&quot;)</span>
+<span class="hunk">@@ -640,8 +713,9 @@</span>
+<span class="">     (root / DOC_DIR).mkdir(parents=True, exist_ok=True)</span>
+<span class="">     for path, text in docs.items():</span>
+<span class="">         (root / path).write_text(text, encoding=&quot;utf-8&quot;)</span>
+<span class="del">-    review = {</span>
+<span class="add">+    review: dict = {</span>
+<span class="">         &quot;kind&quot;: &quot;review&quot;,</span>
+<span class="add">+        &quot;stage&quot;: &quot;preview&quot;,</span>
+<span class="">         &quot;created&quot;: now,</span>
+<span class="">         &quot;target&quot;: target,</span>
+<span class="">         &quot;request_line&quot;: line,</span>
+<span class="hunk">@@ -654,15 +728,12 @@</span>
+<span class="">         &quot;removed_lines&quot;: removed,</span>
+<span class="">         &quot;places&quot;: places,</span>
+<span class="">     }</span>
+<span class="del">-    with (root / LOG).open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as log:</span>
+<span class="del">-        log.write(json.dumps(review, ensure_ascii=False) + &quot;\n&quot;)</span>
+<span class=""> </span>
+<span class="">     def clip(text: str) -&gt; str:</span>
+<span class="">         return text if len(text) &lt;= PROMPT_TEXT_LIMIT else text[:PROMPT_TEXT_LIMIT] + &quot;…&quot;</span>
+<span class=""> </span>
+<span class="">     shown = &quot;、&quot;.join(places[:5]) + (f&quot; ほか {len(places) - 5} か所&quot; if len(places) &gt; 5 else &quot;&quot;)</span>
+<span class="del">-    decide(</span>
+<span class="del">-        &quot;ask&quot;,</span>
+<span class="add">+    message = (</span>
+<span class="">         f&quot;タスク: {clip(task)}\n&quot;</span>
+<span class="">         f&quot;変更: {what}: {target}&quot; + (f&quot;（対象: {scope_text}）&quot; if scope_text else &quot;&quot;) + &quot;\n&quot;</span>
+<span class="">         f&quot;概要: {clip(summary)}\n&quot;</span>
+<span class="hunk">@@ -670,8 +741,13 @@</span>
+<span class="">         f&quot;規模: 追加 {added} 行・削除 {removed} 行、変更箇所 {len(places)} か所（{shown}）\n&quot;</span>
+<span class="">         f&quot;文書: {main_doc}&quot;</span>
+<span class="">         + (f&quot;\n子の AC の文書: {len(child_docs)} 件（総括文書から開けます）&quot; if child_docs else &quot;&quot;)</span>
+<span class="del">-        + f&quot;\n（{LOG} の {line} 行目の依頼。記録済み）&quot;,</span>
+<span class="add">+        + f&quot;\n（{LOG} の {line} 行目の依頼。書き込みの内容がこの事前確認と同じかを&quot;</span>
+<span class="add">+        &quot;、hook が確かめる）&quot;</span>
+<span class="">     )</span>
+<span class="add">+    review[&quot;message&quot;] = message</span>
+<span class="add">+    with (root / LOG).open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as log:</span>
+<span class="add">+        log.write(json.dumps(review, ensure_ascii=False) + &quot;\n&quot;)</span>
+<span class="add">+    print(f&quot;【承認を求める変更提案】\n{message}&quot;)</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> if __name__ == &quot;__main__&quot;:</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-23T00:52:05Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 18 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>359a931ba7bb49afc053dbc013ced751ecc275918074998161c363c1f14d7be7</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

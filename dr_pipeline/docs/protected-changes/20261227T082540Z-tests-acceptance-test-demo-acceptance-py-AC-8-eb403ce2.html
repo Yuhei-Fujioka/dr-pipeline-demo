@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>受け入れテストの変更: AC-8 除外は理由ごとに記録され、人数が合う</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>受け入れテストの変更: AC-8 除外は理由ごとに記録され、人数が合う</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>test_nothing_is_dropped_silently に、除外の理由ごとの人数が EXPECTED_EXCLUSIONS に、含まれる患者の数が EXPECTED_INCLUDED に一致することの確認を加える。</p>
+<table>
+<tr><th>タスク</th><td>AC-8 の受け入れテストで、除外の内訳と含まれる患者の数をダミーデータの期待値と比べる</td></tr>
+<tr><th>対象のファイル</th><td><code>tests/acceptance/test_demo_acceptance.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 3 行・削除 0 行、変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>EXPECTED_EXCLUSIONS と EXPECTED_INCLUDED は、ダミーデータの各患者がどの理由で除外されるか（または含まれるか）を書いた期待値だが、どのテストも使っていない。今の AC-8 のテストは人数の合計が合うことしか確かめず、患者が別の理由で除外されても気づけない。</td></tr>
+<tr><th>受け入れテストの結果</th><td>成功 1</td></tr>
+</table>
+</div>
+<div class="ac"><p class="meta">このテストが確かめる基準</p><p><b>AC-8 除外は理由ごとに記録され、人数が合う</b></p><p>イベントをもつ患者の数が、含まれた患者の数と、理由ごとに数えた除外の数の合計に等しい。含まれた患者の数は、3 つの分割の人数の合計に等しい。診断コードと薬剤コードの変換の結果が、集計に記録されている。</p></div>
+
+<h2>受け入れテストの実行結果</h2>
+<p class="meta">変更後のテストを、承認を求める前に hook が実行した結果です（2026-12-27 08:25 UTC、2 秒）。実装は現在の <code>src/</code>、データはテストが作るダミーデータです（実データは読ませていません）。失敗したテストも拒否せずに、結果をそのまま示しています。</p>
+<table class="list"><tr><th>テスト関数</th><th>確かめる AC</th><th>結果</th></tr>
+<tr><td><code>test_nothing_is_dropped_silently</code></td><td>AC-8</td><td><b>成功</b></td></tr>
+</table>
+
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>EXPECTED_EXCLUSIONS と EXPECTED_INCLUDED は、ダミーデータの各患者がどの理由で除外されるか（または含まれるか）を書いた期待値だが、どのテストも使っていない。今の AC-8 のテストは人数の合計が合うことしか確かめず、患者が別の理由で除外されても気づけない。</p>
+<h3>根拠</h3><p>変更後のダミーデータで処理を実行した集計の除外の内訳（excluded_no_prescription 1、excluded_no_diagnosis 2、excluded_no_month_with_diagnosis_and_prescription 1、excluded_no_sex_or_age 2、excluded_no_patient_row 1）と含まれる患者 23 人が、期待値と一致する（依頼 48 行目で期待値を更新済み）。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. test_nothing_is_dropped_silently</h3>
+<p class="meta">追加 3 行・削除 0 行（変更後の行 285-293）</p>
+<div class="what"><p>test_nothing_is_dropped_silently に、除外の理由ごとの人数が EXPECTED_EXCLUSIONS に、含まれる患者の数が EXPECTED_INCLUDED に一致することの確認を加える。</p></div>
+<details open><summary>差分（10 行）</summary>
+<pre><span class="hunk">@@ -285,6 +285,9 @@</span>
+<span class="">     excluded = sum(v for k, v in a.items() if k.startswith(&quot;excluded_&quot;))</span>
+<span class="">     assert a[&quot;patients_with_events&quot;] == a[&quot;patients_included&quot;] + excluded</span>
+<span class="">     assert a[&quot;patients_included&quot;] == sum(len(v) for v in splits.values())</span>
+<span class="add">+    # each excluded patient of the dummy data is excluded for the reason it was made for</span>
+<span class="add">+    assert {k: v for k, v in a.items() if k.startswith(&quot;excluded_&quot;)} == EXPECTED_EXCLUSIONS</span>
+<span class="add">+    assert a[&quot;patients_included&quot;] == EXPECTED_INCLUDED</span>
+<span class="">     assert sum(summary[&quot;diagnosis_mapping_per_distinct_code&quot;].values()) &gt; 0</span>
+<span class="">     assert sum(summary[&quot;ndc_mapping_per_ndc_lookup&quot;].values()) &gt; 0</span>
+<span class=""> </span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-27T08:25:40Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 51 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>eb403ce263682d69ea13a03ecea69ec6b0e71c56968d5e3f390edba5f2e02995</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

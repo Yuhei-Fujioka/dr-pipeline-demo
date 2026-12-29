@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-protected.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: .claude/hooks/guard-protected.py</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>hook が承認を求めるとき、変更提案の内容を会話の画面にも直接表示する。変更依頼にタスク名を必須にし、承認メッセージの先頭、差分文書、記録に載せる。</p>
+<table>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-protected.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 19 行・削除 6 行、変更箇所 3 か所</td></tr>
+<tr><th>理由</th><td>.claude/ の下のファイルの承認画面には「guard-protected.py を上書きしますか？」としか表示されず、人は何の変更提案の承認か分からなかった。承認の前に会話の中で確認を依頼したタスクと、承認画面との対応も分からなかった。人から、承認時にはタスク名と変更提案の内容を表示するよう指示があった（2026-12-22）。</td></tr>
+</table>
+</div>
+
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）</a> <span class="meta">+3 / −1</span></li>
+<li><a href="#s2">decide</a> <span class="meta">+5 / −1</span></li>
+<li><a href="#s3">main</a> <span class="meta">+11 / −4</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>.claude/ の下のファイルの承認画面には「guard-protected.py を上書きしますか？」としか表示されず、人は何の変更提案の承認か分からなかった。承認の前に会話の中で確認を依頼したタスクと、承認画面との対応も分からなかった。人から、承認時にはタスク名と変更提案の内容を表示するよう指示があった（2026-12-22）。</p>
+<h3>根拠</h3><p>承認画面の表示を、人が貼り付けて共有した。公式ドキュメント（hooks のページ）で、systemMessage が「利用者に表示される警告メッセージ」であり、PreToolUse で使えることを確認した。作業用のコピーで、タスク名のない依頼が拒否されること、承認メッセージの 1 行目にタスク名が出ること、差分文書と記録にタスク名が載ることを確かめた。これまでの 11 の場合も同じ判定のまま。ruff の検査も通る。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 3 行・削除 1 行（変更後の行 20-28）</p>
+<div class="what"><p>説明文の 7 番目の手順に、タスク名を表示することと、承認画面のほかに利用者へ直接メッセージを出すことを書き加える。</p></div>
+<details open><summary>差分（11 行）</summary>
+<pre><span class="hunk">@@ -20,7 +20,9 @@</span>
+<span class="">    section per place. Unrelated ACs never share a document;</span>
+<span class=""> 6. appends a review record with the documents&#x27; paths and the change&#x27;s hash to the request log,</span>
+<span class="">    which also marks the request as used: every edit needs its own request;</span>
+<span class="del">-7. asks the human, showing a short summary and the documents&#x27; paths.</span>
+<span class="add">+7. asks the human, showing the task name (the name Claude used when it asked the human to</span>
+<span class="add">+   review the change), a short summary and the documents&#x27; paths, both in the prompt and</span>
+<span class="add">+   as a message shown directly to the human (the prompt does not always show the reason).</span>
+<span class=""> </span>
+<span class=""> Limits: the request is written by Claude, so the reason, evidence and explanations are Claude&#x27;s</span>
+<span class=""> claims; only the diff, its split into places and the AC each place belongs to are computed</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. decide</h3>
+<p class="meta">追加 5 行・削除 1 行（変更後の行 57-73）</p>
+<div class="what"><p>承認を求める（ask）ときだけ、同じ内容を systemMessage にも出す。承認画面の説明欄は、.claude/ の下のファイルなどでは表示されないため。</p></div>
+<details open><summary>差分（19 行）</summary>
+<pre><span class="hunk">@@ -55,13 +57,17 @@</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def decide(decision: str, reason: str) -&gt; None:</span>
+<span class="del">-    out = {</span>
+<span class="add">+    out: dict = {</span>
+<span class="">         &quot;hookSpecificOutput&quot;: {</span>
+<span class="">             &quot;hookEventName&quot;: &quot;PreToolUse&quot;,</span>
+<span class="">             &quot;permissionDecision&quot;: decision,</span>
+<span class="">             &quot;permissionDecisionReason&quot;: reason,</span>
+<span class="">         }</span>
+<span class="">     }</span>
+<span class="add">+    if decision == &quot;ask&quot;:</span>
+<span class="add">+        # The prompt does not always show the reason (e.g. for files under .claude/), so the</span>
+<span class="add">+        # change proposal is also shown to the human directly, just above the prompt.</span>
+<span class="add">+        out[&quot;systemMessage&quot;] = f&quot;【承認を求める変更提案】\n{reason}&quot;</span>
+<span class="">     print(json.dumps(out, ensure_ascii=False))</span>
+<span class="">     sys.exit(0)</span>
+<span class=""> </span></pre></details>
+</section>
+<section id="s3">
+<h3>3. main</h3>
+<p class="meta">追加 11 行・削除 4 行（変更後の行 386-393, 426-436, 547-553, 620-626, 645-651, 663-670）</p>
+<div class="what"><p>変更依頼のひな形にタスク名（task）を加え、タスク名のない依頼を拒否する。承認メッセージの 1 行目に「タスク: …」を出し、差分文書の概要の表の先頭と、記録にもタスク名を載せる。</p></div>
+<details open><summary>差分（58 行）</summary>
+<pre><span class="hunk">@@ -380,6 +386,8 @@</span>
+<span class="">         &quot;kind&quot;: &quot;request&quot;,</span>
+<span class="">         &quot;created&quot;: &quot;&lt;UTC, ISO 8601, e.g. 2026-12-22T09:00:00Z&gt;&quot;,</span>
+<span class="">         &quot;target&quot;: target,</span>
+<span class="add">+        &quot;task&quot;: &quot;&lt;the task name you used in the conversation when you asked the human to review &quot;</span>
+<span class="add">+        &quot;this change, e.g. 差分文書を変更箇所ごとの節に分ける修正（hook の改善）&gt;&quot;,</span>
+<span class="">     }</span>
+<span class="">     if kind != &quot;other&quot;:</span>
+<span class="">         template[&quot;scope&quot;] = &quot;&lt;one AC id such as AC-4, or &quot; + (</span>
+<span class="hunk">@@ -418,9 +426,11 @@</span>
+<span class="">     reason = str(entry.get(&quot;reason&quot;) or &quot;&quot;).strip()</span>
+<span class="">     evidence = str(entry.get(&quot;evidence&quot;) or &quot;&quot;).strip()</span>
+<span class="">     summary = str(entry.get(&quot;summary&quot;) or &quot;&quot;).strip()</span>
+<span class="del">-    if not (reason and evidence and summary):</span>
+<span class="add">+    task = str(entry.get(&quot;task&quot;) or &quot;&quot;).strip()</span>
+<span class="add">+    if not (task and reason and evidence and summary):</span>
+<span class="">         decide(</span>
+<span class="del">-            &quot;deny&quot;, f&quot;The change request for {target} lacks a reason, evidence or summary. {howto}&quot;</span>
+<span class="add">+            &quot;deny&quot;,</span>
+<span class="add">+            f&quot;The change request for {target} lacks a task, reason, evidence or summary. {howto}&quot;,</span>
+<span class="">         )</span>
+<span class=""> </span>
+<span class="">     file = root / target</span>
+<span class="hunk">@@ -537,6 +547,7 @@</span>
+<span class="">         a = sum(s[&quot;added&quot;] for s in subset)</span>
+<span class="">         r = sum(s[&quot;removed&quot;] for s in subset)</span>
+<span class="">         rows = [</span>
+<span class="add">+            (&quot;タスク&quot;, esc(task)),</span>
+<span class="">             (&quot;対象のファイル&quot;, f&quot;&lt;code&gt;{html.escape(target)}&lt;/code&gt;&quot;),</span>
+<span class="">             (&quot;変更の規模&quot;, f&quot;追加 {a} 行・削除 {r} 行、変更箇所 {len(subset)} か所&quot;),</span>
+<span class="">             (&quot;理由&quot;, esc(reason)),</span>
+<span class="hunk">@@ -609,7 +620,7 @@</span>
+<span class="">                 ac_box(scope, criterion(scope), box_label),</span>
+<span class="">                 table,</span>
+<span class="">             )</span>
+<span class="del">-            m[&quot;rows&quot;][1] = (</span>
+<span class="add">+            m[&quot;rows&quot;][2] = (</span>
+<span class="">                 &quot;変更の規模&quot;,</span>
+<span class="">                 f&quot;追加 {added} 行・削除 {removed} 行（この AC {len(own)} か所、&quot;</span>
+<span class="">                 f&quot;子の AC {len(children)} 件）&quot;,</span>
+<span class="hunk">@@ -634,6 +645,7 @@</span>
+<span class="">         &quot;created&quot;: now,</span>
+<span class="">         &quot;target&quot;: target,</span>
+<span class="">         &quot;request_line&quot;: line,</span>
+<span class="add">+        &quot;task&quot;: task,</span>
+<span class="">         &quot;scope&quot;: scope or None,</span>
+<span class="">         &quot;document&quot;: main_doc,</span>
+<span class="">         &quot;child_documents&quot;: child_docs,</span>
+<span class="hunk">@@ -651,7 +663,8 @@</span>
+<span class="">     shown = &quot;、&quot;.join(places[:5]) + (f&quot; ほか {len(places) - 5} か所&quot; if len(places) &gt; 5 else &quot;&quot;)</span>
+<span class="">     decide(</span>
+<span class="">         &quot;ask&quot;,</span>
+<span class="del">-        f&quot;{what}: {target}&quot; + (f&quot;（対象: {scope_text}）&quot; if scope_text else &quot;&quot;) + &quot;\n&quot;</span>
+<span class="add">+        f&quot;タスク: {clip(task)}\n&quot;</span>
+<span class="add">+        f&quot;変更: {what}: {target}&quot; + (f&quot;（対象: {scope_text}）&quot; if scope_text else &quot;&quot;) + &quot;\n&quot;</span>
+<span class="">         f&quot;概要: {clip(summary)}\n&quot;</span>
+<span class="">         f&quot;理由: {clip(reason)}\n&quot;</span>
+<span class="">         f&quot;規模: 追加 {added} 行・削除 {removed} 行、変更箇所 {len(places)} か所（{shown}）\n&quot;</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-22T20:10:02Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 9 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>fabe7a91a70ac040888875ed48c368059d075f0cf94226adce6c0f4b2ab34324</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

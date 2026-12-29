@@ -1,0 +1,28 @@
+# The only .gitignore of this repository.
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+**/.claude/settings.local.json
+**/.claude/worktrees/
+
+# dr_pipeline: data of every stage stays out of git. Reports derived from the credentialed
+# MIMIC-IV stay out too until a human decides they may be published.
+/dr_pipeline/data
+/dr_pipeline/reports/mimic-iv/
+/dr_pipeline/runs/
+*.pt
+# The paper is copyrighted.
+/dr_pipeline/docs/*.pdf
+
+# Patient data that ends up outside data/ by mistake: folders and archives named after the dataset,
+# and the formats of the source tables and of the datasets built from them.
+**/mimic-iv*/
+mimic-iv*.zip
+*.csv.gz
+*.jsonl.gz
+*.parquet
+# Aggregates of the public demo only.
+!/dr_pipeline/reports/mimic-iv-demo/

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-protected.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: .claude/hooks/guard-protected.py</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>書き込みの前に hook が確かめる「直前に表示した文」に、直前の返答の最後の文も含める。ただし、あいだにあるのは人の発言 1 回だけで、書き込みが新しい返答の最初のツール呼び出しである場合に限る。拒否のときの説明と、依頼の書き方の案内も、この手順に合わせる。</p>
+<table>
+<tr><th>タスク</th><td>変更提案を返答の最後に示し、人の返事の後に書き込む手順に hook を合わせる修正</td></tr>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-protected.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 35 行・削除 18 行、変更箇所 3 か所</td></tr>
+<tr><th>理由</th><td>hook は、書き込みの直前の出力に変更提案があるかを確かめている。しかし Agent が返答の途中（ツールの結果の後）に出した文は、多くが思考の中に入り、人に表示されない（2026-12-28、人が画面で確認）。返答の最後の文は表示される。そこで人が手順を決めた（2026-12-28）。Agent は事前確認の後、変更提案を返答の最後に示して返答を終える。人が読んで返事をした後、次の返答の最初のツール呼び出しで書き込む。今の hook は、間に人の発言があると拒否するため、この手順では書き込めない。</td></tr>
+</table>
+</div>
+
+
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）</a> <span class="meta">+4 / −3</span></li>
+<li><a href="#s2">shown_before</a> <span class="meta">+22 / −9</span></li>
+<li><a href="#s3">main</a> <span class="meta">+9 / −6</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>hook は、書き込みの直前の出力に変更提案があるかを確かめている。しかし Agent が返答の途中（ツールの結果の後）に出した文は、多くが思考の中に入り、人に表示されない（2026-12-28、人が画面で確認）。返答の最後の文は表示される。そこで人が手順を決めた（2026-12-28）。Agent は事前確認の後、変更提案を返答の最後に示して返答を終える。人が読んで返事をした後、次の返答の最初のツール呼び出しで書き込む。今の hook は、間に人の発言があると拒否するため、この手順では書き込めない。</p>
+<h3>根拠</h3><p>会話の記録で、返答の途中に出したつもりの提案文が記録に残らないことを複数回確かめた。人は、記録に残った文は見え、残らなかった文は見えなかったと確認した（2026-12-28）。修正した hook を作り物の記録 14 通りで試し、期待どおりに許可・拒否した（返答をまたぐ場合、あいだに人に見えない行がある場合、新しい返答で書き込みの前に別のツール呼び出しがある場合、人の発言が 2 回ある場合など）。返答の途中に届いた人のメッセージは添付として記録され、人の発言として数えないことも確かめた。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 4 行・削除 3 行（変更後の行 8-16, 39-45）</p>
+<div class="what"><p>説明文の手順を、変更提案を返答の最後に示し、人の返事の後の返答の最初に書き込む形に改める。</p></div>
+<details open><summary>差分（21 行）</summary>
+<pre><span class="hunk">@@ -8,8 +8,9 @@</span>
+<span class="">     python3 .claude/hooks/guard-protected.py --preview &lt;target&gt; &lt;file with the new content&gt;</span>
+<span class=""> </span>
+<span class=""> The preview does steps 1-7 below and prints the proposal (task name, summary, test results and</span>
+<span class="del">-the detailed report&#x27;s path). Claude shows that text to the human right before the edit, because</span>
+<span class="del">-what a hook returns is not reliably shown before the permission prompt. When the edit is then</span>
+<span class="add">+the detailed report&#x27;s path). Claude shows that text to the human as the last text of its</span>
+<span class="add">+response, because what a hook returns is not reliably shown before the permission prompt; after</span>
+<span class="add">+the human&#x27;s reply, the edit is the first tool call of the next response. When the edit is then</span>
+<span class=""> made, the hook checks that a preview of exactly this content exists (by SHA-256) and that the</span>
+<span class=""> proposal was really shown (see shown_before), records that, and asks the human (step 8);</span>
+<span class=""> otherwise it refuses the edit.</span>
+<span class="hunk">@@ -38,7 +39,7 @@</span>
+<span class="">    section per place. Unrelated ACs never share a document. The test results go in them too;</span>
+<span class=""> 7. appends a preview record with the documents&#x27; paths, the change&#x27;s hash, the test results</span>
+<span class="">    and the proposal text to the request log, and prints the proposal;</span>
+<span class="del">-8. at the edit itself: checks that Claude&#x27;s text right before the edit shows the proposal,</span>
+<span class="add">+8. at the edit itself: checks that the text Claude showed last before the edit has the proposal,</span>
+<span class="">    asks the human with the same proposal text, and appends a record that marks the request as</span>
+<span class="">    used: every edit needs its own request.</span>
+<span class=""> </span></pre></details>
+</section>
+<section id="s2">
+<h3>2. shown_before</h3>
+<p class="meta">追加 22 行・削除 9 行（変更後の行 201-222, 224-230, 232-254）</p>
+<div class="what"><p>記録を末尾から読むとき、人の発言 1 回を越えて、直前の返答の最後の文まで読む。人に見えない行（isMeta）は飛ばす。ツールの結果、別のツール呼び出し、2 回目の人の発言があれば打ち切る。説明文に、記録と画面が一致すること、返答の途中の文が表示されないことを書く。</p></div>
+<details><summary>差分（64 行）</summary>
+<pre><span class="hunk">@@ -200,17 +201,22 @@</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def shown_before(transcript: object, tool_use_id: object) -&gt; str | None:</span>
+<span class="del">-    &quot;&quot;&quot;Claude&#x27;s text right before the current tool call, read from the session&#x27;s transcript.</span>
+<span class="add">+    &quot;&quot;&quot;The text Claude showed the human last before the current tool call, read from the</span>
+<span class="add">+    session&#x27;s transcript.</span>
+<span class=""> </span>
+<span class="">     Claude has more than once believed it had shown the proposal when it had written it only in</span>
+<span class="">     its thinking (2026-12-27), so the text the human saw is checked rather than trusted. The</span>
+<span class="del">-    transcript has one line per content block, and a block is written before the next one starts,</span>
+<span class="del">-    so the text before this tool call is already there when the hook runs (checked 2026-12-28).</span>
+<span class="add">+    transcript holds exactly the text the human saw (the human confirmed this on 2026-12-28).</span>
+<span class="add">+    Text written in the middle of a response, after a tool result, often never reaches it, while</span>
+<span class="add">+    the text that ends a response does. So the proposal is shown at the end of a response, the</span>
+<span class="add">+    human replies, and the edit is the first tool call of the next response.</span>
+<span class=""> </span>
+<span class="del">-    Reading back from the end: thinking and non-message lines are skipped, as is the current tool</span>
+<span class="del">-    call itself; the text blocks met before anything else are the answer. Another tool call, a</span>
+<span class="del">-    tool result or a message from the human in between means nothing was shown right before this</span>
+<span class="del">-    call (&quot;&quot;). None means the transcript could not be read.</span>
+<span class="add">+    Reading back from the end: thinking, non-message lines and the human-invisible user lines</span>
+<span class="add">+    (isMeta) are skipped, as is the current tool call itself; the text blocks met before anything</span>
+<span class="add">+    else are the answer. One message from the human may lie in between: the text that ended the</span>
+<span class="add">+    response before it counts too. Another tool call, a tool result or a second message from the</span>
+<span class="add">+    human ends the search. &quot;&quot; means nothing was shown; None means the transcript could not be</span>
+<span class="add">+    read.</span>
+<span class="">     &quot;&quot;&quot;</span>
+<span class="">     try:</span>
+<span class="">         lines = pathlib.Path(str(transcript)).read_text(encoding=&quot;utf-8&quot;).splitlines()</span>
+<span class="hunk">@@ -218,6 +224,7 @@</span>
+<span class="">         return None</span>
+<span class="">     texts: list[str] = []</span>
+<span class="">     current_seen = False</span>
+<span class="add">+    crossed = False  # passed the human&#x27;s message</span>
+<span class="">     for line in reversed(lines):</span>
+<span class="">         try:</span>
+<span class="">             entry = json.loads(line)</span>
+<span class="hunk">@@ -225,16 +232,23 @@</span>
+<span class="">             continue</span>
+<span class="">         if not isinstance(entry, dict) or entry.get(&quot;type&quot;) not in (&quot;assistant&quot;, &quot;user&quot;):</span>
+<span class="">             continue</span>
+<span class="add">+        if entry.get(&quot;isMeta&quot;):</span>
+<span class="add">+            continue</span>
+<span class="">         content = (entry.get(&quot;message&quot;) or {}).get(&quot;content&quot;)</span>
+<span class="">         blocks = content if isinstance(content, list) else [{&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: content}]</span>
+<span class="">         if entry[&quot;type&quot;] == &quot;user&quot;:</span>
+<span class="del">-            break  # a tool result or the human&#x27;s message</span>
+<span class="add">+            if crossed or any(</span>
+<span class="add">+                isinstance(b, dict) and b.get(&quot;type&quot;) == &quot;tool_result&quot; for b in blocks</span>
+<span class="add">+            ):</span>
+<span class="add">+                break  # a tool result, or a second message from the human</span>
+<span class="add">+            crossed = True</span>
+<span class="add">+            continue</span>
+<span class="">         stop = False</span>
+<span class="">         for block in reversed(blocks):</span>
+<span class="">             kind = block.get(&quot;type&quot;) if isinstance(block, dict) else None</span>
+<span class="">             if kind == &quot;tool_use&quot;:</span>
+<span class="">                 is_current = block.get(&quot;id&quot;) == tool_use_id if tool_use_id else not current_seen</span>
+<span class="del">-                if is_current and not current_seen and not texts:</span>
+<span class="add">+                if is_current and not current_seen and not texts and not crossed:</span>
+<span class="">                     current_seen = True</span>
+<span class="">                     continue</span>
+<span class="">                 stop = True</span></pre></details>
+</section>
+<section id="s3">
+<h3>3. main</h3>
+<p class="meta">追加 9 行・削除 6 行（変更後の行 708-716, 783-794）</p>
+<div class="what"><p>依頼の書き方の案内と拒否の説明を、新しい手順（返答の最後に提案を示し、返事の後の最初のツール呼び出しで書き込む）に合わせる。</p></div>
+<details open><summary>差分（29 行）</summary>
+<pre><span class="hunk">@@ -694,8 +708,9 @@</span>
+<span class="">         &#x27;top-level function or class (Python), the nearest &quot;id&quot; (JSON) or a function (shell). &#x27;</span>
+<span class="">         &quot;Each edit needs its own request. Then run the preview, &quot;</span>
+<span class="">         f&quot;`python3 .claude/hooks/guard-protected.py --preview {target} &lt;file with the new &quot;</span>
+<span class="del">-        &quot;content&gt;`, show its output to the human as the text right before the edit, and make &quot;</span>
+<span class="del">-        &quot;the edit with exactly that content.&quot;</span>
+<span class="add">+        &quot;content&gt;`. End your response with its output as text, so the human sees it; after the &quot;</span>
+<span class="add">+        &quot;human&#x27;s reply, make the edit with exactly that content as the first tool call of your &quot;</span>
+<span class="add">+        &quot;next response.&quot;</span>
+<span class="">     )</span>
+<span class="">     if kind != &quot;other&quot;:</span>
+<span class="">         howto += (</span>
+<span class="hunk">@@ -768,10 +783,12 @@</span>
+<span class="">         if lacking:</span>
+<span class="">             decide(</span>
+<span class="">                 &quot;deny&quot;,</span>
+<span class="del">-                &quot;The text right before this edit does not show the change proposal to the human: &quot;</span>
+<span class="del">-                f&quot;it lacks {&#x27;, &#x27;.join(lacking)}. Output the proposal as text (not only in your &quot;</span>
+<span class="del">-                &quot;thinking) with the preview&#x27;s task name and document path, with no other tool &quot;</span>
+<span class="del">-                &quot;call in between, then make the edit in the same response.&quot;,</span>
+<span class="add">+                &quot;The text you showed the human last before this edit does not show the change &quot;</span>
+<span class="add">+                f&quot;proposal: it lacks {&#x27;, &#x27;.join(lacking)}. End your response with the proposal as &quot;</span>
+<span class="add">+                &quot;text (not only in your thinking), with the preview&#x27;s task name and document path; &quot;</span>
+<span class="add">+                &quot;after the human&#x27;s reply, make the edit as the first tool call of your next &quot;</span>
+<span class="add">+                &quot;response. Text written mid-response, after a tool result, often never reaches &quot;</span>
+<span class="add">+                &quot;the human.&quot;,</span>
+<span class="">             )</span>
+<span class="">         asked = {</span>
+<span class="">             &quot;kind&quot;: &quot;review&quot;,</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-28T02:41:14Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 66 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>4995a65115a033a0eb2857663516c06f03a8ada740bfe0e294d247d0bfd5a537</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>受け入れ基準の変更: docs/acceptance-criteria.json（ファイル冒頭（どの AC にも属さない部分））</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>受け入れ基準の変更: docs/acceptance-criteria.json（ファイル冒頭（どの AC にも属さない部分））</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>受け入れ基準の冒頭の目的（purpose）と範囲（scope）から、MIMIC-IV デモ版に限る記述をなくす。目的に、受け入れテストはテストが作るダミーデータで確かめ、実データを使わないことを加える。範囲は、デモ版と資格審査つきの実データのどちらから作るデータセットにも当てはまる書き方にする。</p>
+<table>
+<tr><th>タスク</th><td>受け入れ基準の冒頭（目的・範囲）を、ダミーデータで確かめる方針に合わせる修正（受け入れ基準の冒頭）</td></tr>
+<tr><th>対象のファイル</th><td><code>docs/acceptance-criteria.json</code></td></tr>
+<tr><th>変更の規模</th><td>追加 2 行・削除 2 行、変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>基準の冒頭は「公開データ MIMIC-IV デモ版から作るデータセット」の条件と書いており、受け入れテストもデモ版で実行する前提になっている。人の決定（2026-12-22）により、受け入れテストは実データを使わずダミーデータで実行するので、冒頭の目的と範囲をそれに合わせる。基準の条件は、デモ版に限らず資格審査つきの実データにも当てはまる。</td></tr>
+</table>
+</div>
+
+
+
+
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>基準の冒頭は「公開データ MIMIC-IV デモ版から作るデータセット」の条件と書いており、受け入れテストもデモ版で実行する前提になっている。人の決定（2026-12-22）により、受け入れテストは実データを使わずダミーデータで実行するので、冒頭の目的と範囲をそれに合わせる。基準の条件は、デモ版に限らず資格審査つきの実データにも当てはまる。</p>
+<h3>根拠</h3><p>冒頭の purpose と scope がデモ版を前提にしていることを確かめた（3〜4 行目）。受け入れテストをダミーデータに切り替える変更（同じ時期の別の依頼）と内容が合う。変更後のファイルが JSON として読めることを確かめた。各 AC の本文は変えていない（AC-10 のデモ版への言及は、AC-10 の変更として別に扱う）。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 2 行・削除 2 行（変更後の行 1-7）</p>
+<div class="what"><p>受け入れ基準の冒頭の目的（purpose）と範囲（scope）から、MIMIC-IV デモ版に限る記述をなくす。目的に、受け入れテストはテストが作るダミーデータで確かめ、実データを使わないことを加える。範囲は、デモ版と資格審査つきの実データのどちらから作るデータセットにも当てはまる書き方にする。</p></div>
+<details open><summary>差分（10 行）</summary>
+<pre><span class="hunk">@@ -1,7 +1,7 @@</span>
+<span class=""> {</span>
+<span class="">   &quot;title&quot;: &quot;事前学習用データセット（段階1）の受け入れ基準&quot;,</span>
+<span class="del">-  &quot;purpose&quot;: &quot;公開データ MIMIC-IV デモ版から作る事前学習用データセットが満たすべき条件。人が承認した基準だけをここに置く。受け入れテスト（tests/acceptance/）の各テストは、どれかの基準の ID に対応する。このファイルの変更には人の承認が要る（.claude/settings.json の ask ルール）。&quot;,</span>
+<span class="del">-  &quot;scope&quot;: &quot;MIMIC-IV デモ版 2.2、CMS の ICD-9 から ICD-10-CM への対応表（GEM FY2018）と ICD-10-CM の分類表（FY2019）、RxNav の応答のキャッシュから、窓 12 か月、1 か月あたり診断 50 件・処方 30 件を上限として作ったデータセット。&quot;,</span>
+<span class="add">+  &quot;purpose&quot;: &quot;事前学習用データセット（段階1）を作る処理が満たすべき条件。人が承認した基準だけをここに置く。受け入れテスト（tests/acceptance/）の各テストは、どれかの基準の ID に対応する。受け入れテストは、基準が扱う場面を含むダミーデータ（実データと同じ形式で、テストが自分で作るもの）で処理を実行して確かめ、実データ（MIMIC-IV とその公開デモ版、CMS の表、RxNav のキャッシュ）は使わない。このファイルの変更には人の承認が要る（.claude/settings.json の ask ルール）。&quot;,</span>
+<span class="add">+  &quot;scope&quot;: &quot;MIMIC-IV（公開デモ版または資格審査つきの実データ）の表、CMS の ICD-9 から ICD-10-CM への対応表（GEM）と ICD-10-CM の分類表、RxNav の応答のキャッシュから、窓 12 か月、1 か月あたり診断 50 件・処方 30 件を上限として作るデータセット。&quot;,</span>
+<span class="">   &quot;terms&quot;: {</span>
+<span class="">     &quot;トークン&quot;: &quot;1 件の診断または処方を表す、5 つのサブトークン（第1〜第5階層）の組。&quot;,</span>
+<span class="">     &quot;PAD&quot;: &quot;その階層に値がないことを表す記号 [PAD]。&quot;,</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-23T01:08:33Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 24 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>58c792798296b386c1cc5a6b8471c1dbed22b559b8fb75140a08a5d045fdd57e</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

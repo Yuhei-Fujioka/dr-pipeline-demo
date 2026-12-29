@@ -1,0 +1,87 @@
+{
+  "config": {
+    "mimic_dir": "data/raw/mimic-iv-demo",
+    "gem_path": "data/raw/cms-icd-10-cm/gem2018/2018_I9gem.txt",
+    "tabular_path": "data/raw/cms-icd-10-cm/tables2019/icd10cm_tabular_2019.xml",
+    "out_dir": "data/processed/mimic-iv-demo",
+    "report_dir": "reports/mimic-iv-demo",
+    "atc_cache": "data/interim/rxnav/ndc_atc.json",
+    "offline": true,
+    "window_months": 12,
+    "max_diagnoses": 50,
+    "max_prescriptions": 30,
+    "min_count": 1,
+    "val_fraction": 0.1,
+    "test_fraction": 0.1,
+    "seed": 0
+  },
+  "attrition": {
+    "patients_with_events": 100,
+    "patients_included": 100
+  },
+  "n_patients": {
+    "train": 80,
+    "val": 10,
+    "test": 10
+  },
+  "sex": {
+    "F": 43,
+    "M": 57
+  },
+  "age": {
+    "mean": 62.78,
+    "p50": 64.0,
+    "p95": 89.0,
+    "max": 92.0
+  },
+  "months_with_claims_per_patient": {
+    "mean": 1.69,
+    "p50": 1,
+    "p95": 4,
+    "max": 7
+  },
+  "unique_tokens_per_patient": {
+    "mean": 53.48,
+    "p50": 45,
+    "p95": 99,
+    "max": 125
+  },
+  "months_with_diagnosis_and_prescription": {
+    "per_patient": {
+      "mean": 1.69,
+      "p50": 1,
+      "p95": 4,
+      "max": 7
+    },
+    "patients_without_any": 0,
+    "months": 169,
+    "months_with_claims": 169
+  },
+  "months_with_one_kind_only": {
+    "rx_events_in_window": 19887,
+    "rx_events_without_admission_id": 0,
+    "months_dx_only": 3
+  },
+  "vocab_size_with_special_tokens": {
+    "diagnoses": 1309,
+    "prescriptions": 480
+  },
+  "diagnosis_mapping_per_distinct_code": {
+    "icd9_one_to_many_collapsed": 115,
+    "icd9_one_to_one": 570,
+    "icd9_candidates_disagree_at_chapter": 11,
+    "icd9_candidates_disagree_above_category": 23,
+    "icd10_mapped": 734,
+    "icd9_no_icd10_equivalent": 21
+  },
+  "icd9_one_to_many_depth_after_collapse": {
+    "3": 71,
+    "4": 34,
+    "5": 10
+  },
+  "ndc_mapping_per_ndc_lookup": {
+    "mapped_ndc": 1091,
+    "unmapped_ndc_no_rxnorm_ingredient": 107,
+    "unmapped_ndc_no_atc_class": 51
+  }
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-protected.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: .claude/hooks/guard-protected.py</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>関数 decide が承認画面に添える文の見出しを、直書きの文字列から定数 PROPOSAL_MARK に変える。表示される文字は変わらない。</p>
+<table>
+<tr><th>タスク</th><td>承認画面に添える見出しを定数 PROPOSAL_MARK から作る修正（新しい手順の動作確認を兼ねる）</td></tr>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-protected.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 1 行・削除 1 行、変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>hook は、変更提案が表示されたかを、見出しの定数 PROPOSAL_MARK で確かめる。ところが関数 decide は、承認画面に添える文の見出しを、同じ文字列の直書きで作っている。見出しを変えるときに片方だけ変わると、判定と表示がずれるため、定義を 1 か所にする。あわせて、2026-12-28 に人が決めた手順（返答の最後に提案を示し、人の返事の後の返答の最初に書き込む）が実際に働くかを確かめる題材にする。</td></tr>
+</table>
+</div>
+
+
+
+
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>hook は、変更提案が表示されたかを、見出しの定数 PROPOSAL_MARK で確かめる。ところが関数 decide は、承認画面に添える文の見出しを、同じ文字列の直書きで作っている。見出しを変えるときに片方だけ変わると、判定と表示がずれるため、定義を 1 か所にする。あわせて、2026-12-28 に人が決めた手順（返答の最後に提案を示し、人の返事の後の返答の最初に書き込む）が実際に働くかを確かめる題材にする。</p>
+<h3>根拠</h3><p>decide の out[&quot;systemMessage&quot;] が、文字列「【承認を求める変更提案】」を直接書いている（.claude/hooks/guard-protected.py）。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. decide</h3>
+<p class="meta">追加 1 行・削除 1 行（変更後の行 149-155）</p>
+<div class="what"><p>関数 decide が承認画面に添える文の見出しを、直書きの文字列から定数 PROPOSAL_MARK に変える。表示される文字は変わらない。</p></div>
+<details open><summary>差分（9 行）</summary>
+<pre><span class="hunk">@@ -149,7 +149,7 @@</span>
+<span class="">     if decision == &quot;ask&quot;:</span>
+<span class="">         # The prompt does not always show the reason (e.g. for files under .claude/), so the</span>
+<span class="">         # change proposal is also shown to the human directly, just above the prompt.</span>
+<span class="del">-        out[&quot;systemMessage&quot;] = f&quot;【承認を求める変更提案】\n{reason}&quot;</span>
+<span class="add">+        out[&quot;systemMessage&quot;] = f&quot;{PROPOSAL_MARK}\n{reason}&quot;</span>
+<span class="">     print(json.dumps(out, ensure_ascii=False))</span>
+<span class="">     sys.exit(0)</span>
+<span class=""> </span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-28T02:50:55Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 69 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>9b53aeb02ddcee99fbc88c11f32e7325526cb54d823236719380cbe6b82f44d5</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

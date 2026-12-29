@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: tests/acceptance/CLAUDE.md</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: tests/acceptance/CLAUDE.md</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>tests/acceptance/CLAUDE.md を新しく作り、受け入れテストが何を確かめるか（今の基準は段階1 のデータセットについて、入力形式・暫定の判断・分割と集計の安全）と、その挙動だけを人が先に決めて毎回機械で確かめる理由を書く。</p>
+<table>
+<tr><th>タスク</th><td>受け入れ基準の内容と、その挙動を確かめる理由を、受け入れテストのディレクトリの CLAUDE.md に移す（新規作成）</td></tr>
+<tr><th>対象のファイル</th><td><code>tests/acceptance/CLAUDE.md</code></td></tr>
+<tr><th>変更の規模</th><td>追加 5 行・削除 0 行、変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>人の指示（2026-12-23）。この説明はリポジトリ全体の CLAUDE.md ではなく、該当するディレクトリの CLAUDE.md に書くべき内容のため。ディレクトリの CLAUDE.md は、そのディレクトリのファイルを扱うときだけ読み込まれる。</td></tr>
+</table>
+</div>
+
+
+
+
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>人の指示（2026-12-23）。この説明はリポジトリ全体の CLAUDE.md ではなく、該当するディレクトリの CLAUDE.md に書くべき内容のため。ディレクトリの CLAUDE.md は、そのディレクトリのファイルを扱うときだけ読み込まれる。</p>
+<h3>根拠</h3><p>ルートの CLAUDE.md の「ガードレール」から、基準の内容と理由の文を削除した（人の指示）。移す文は、削除した文と同じ。tests/acceptance/ に CLAUDE.md はまだない。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル全体）</h3>
+<p class="meta">追加 5 行・削除 0 行（変更後の行 1-5）</p>
+<div class="what"><p>tests/acceptance/CLAUDE.md を新しく作り、受け入れテストが何を確かめるか（今の基準は段階1 のデータセットについて、入力形式・暫定の判断・分割と集計の安全）と、その挙動だけを人が先に決めて毎回機械で確かめる理由を書く。</p></div>
+<details open><summary>差分（6 行）</summary>
+<pre><span class="hunk">@@ -0,0 +1,5 @@</span>
+<span class="add">+# 受け入れテスト</span>
+<span class="add">+</span>
+<span class="add">+受け入れ基準 (`docs/acceptance-criteria.json`) の各 AC を確かめるテスト。このディレクトリは保護されている (ルートの `CLAUDE.md` の「ガードレール」)。</span>
+<span class="add">+</span>
+<span class="add">+今の基準は段階1 のデータセットについてのもので、内容は事前学習モデルが求める入力形式、暫定の判断、分割と集計の安全。データセットの正しさは中身を見て確かめられず (患者データは読まない、100GB 以上になる)、データを使う事前学習はこのリポジトリの外で行うため、誤りは費用のかかる学習の後まで表に出ない。そこで、外れると困る挙動だけを人が先に決め、毎回機械で確かめる。</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-23T02:17:04Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 29 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>73a5fb4d6ceca5f17b99b22dcb19497df36be547fb1253d2cf42769d22cbf009</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

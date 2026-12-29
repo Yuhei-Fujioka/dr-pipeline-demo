@@ -1,0 +1,44 @@
+{
+  "name": "dr_pipeline_demo",
+
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu24.04",
+
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+  },
+
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+
+  "workspaceFolder": "/workspace/dr_pipeline",
+
+  "mounts": [
+    "source=${localWorkspaceFolder}/.devcontainer,target=/workspace/.devcontainer,type=bind,readonly",
+    "source=${localWorkspaceFolder}/.git,target=/workspace/.git,type=bind,readonly",
+    "source=dr-pipeline-claude-config,target=/home/vscode/.claude,type=volume"
+  ],
+
+  "containerUser": "vscode",
+  "remoteUser": "vscode",
+
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+  },
+
+  "postCreateCommand": {
+    "claude": ["claude", "install", "latest"],
+    "dev-env": ["bash", "/workspace/dr_pipeline/scripts/setup-dev-env.sh"]
+  },
+
+  "remoteEnv": {
+    "PATH": "/home/vscode/.local/bin:${containerEnv:PATH}",
+    "MAMBA_ROOT_PREFIX": "/home/vscode/micromamba"
+  },
+
+  "privileged": false,
+
+  "runArgs": [
+    "--name=claude-secure-dev",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges=true"
+  ]
+}

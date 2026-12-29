@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>受け入れ基準の変更: AC-7 どの月も診断と処方の両方をもつ</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>受け入れ基準の変更: AC-7 どの月も診断と処方の両方をもつ</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>AC-7 の test_status を「一部対応（…）」から「対応済み」にする。基準の文は変えない。</p>
+<table>
+<tr><th>タスク</th><td>AC-7 のテストの状況を「対応済み」に戻す</td></tr>
+<tr><th>対象のファイル</th><td><code>docs/acceptance-criteria.json</code></td></tr>
+<tr><th>変更の規模</th><td>追加 1 行・削除 1 行、変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>AC-7 の受け入れテストを、どの月も診断と処方の両方をもつことを確かめる形にした（依頼 42 行目）。ダミーデータには、診断だけの月と処方だけの月をもつ患者 ONE_KIND を加えた（依頼 39 行目）。今の「一部対応（月ごとには確かめていない）」は事実と合わない。</td></tr>
+</table>
+</div>
+<div class="ac"><p class="meta">変更後の基準</p><p><b>AC-7 どの月も診断と処方の両方をもつ</b></p><p>含まれる患者は、性別（M または F）と 0 以上の年齢をもつ。データセットのどの月も、診断と処方をそれぞれ 1 件以上もつ。</p></div>
+
+
+
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>AC-7 の受け入れテストを、どの月も診断と処方の両方をもつことを確かめる形にした（依頼 42 行目）。ダミーデータには、診断だけの月と処方だけの月をもつ患者 ONE_KIND を加えた（依頼 39 行目）。今の「一部対応（月ごとには確かめていない）」は事実と合わない。</p>
+<h3>根拠</h3><p>test_window_limits_and_inclusion_rules は、含まれる患者の各月が診断と処方の両方をもつことを確かめ、変更後に hook の実行と scripts/check.sh で成功した。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. AC-7</h3>
+<p class="meta">追加 1 行・削除 1 行（変更後の行 75-81）</p>
+<div class="what"><p>AC-7 の test_status を「一部対応（…）」から「対応済み」にする。基準の文は変えない。</p></div>
+<details open><summary>差分（9 行）</summary>
+<pre><span class="hunk">@@ -75,7 +75,7 @@</span>
+<span class="">       &quot;why&quot;: &quot;論文の事前学習は、同じ月の診断と処方（治療）のあいだで相互参照を計算する。どちらかしかない月は、その計算に使えない。&quot;,</span>
+<span class="">       &quot;source&quot;: &quot;論文の事前学習（診断と治療の相互参照）。月ごとに両方をもつことは人が決定（2026-12-27）&quot;,</span>
+<span class="">       &quot;tests&quot;: [&quot;test_window_limits_and_inclusion_rules&quot;],</span>
+<span class="del">-      &quot;test_status&quot;: &quot;一部対応（今のテストは、患者のどこかに診断と処方があることだけを確かめ、月ごとには確かめていない）&quot;</span>
+<span class="add">+      &quot;test_status&quot;: &quot;対応済み&quot;</span>
+<span class="">     },</span>
+<span class="">     {</span>
+<span class="">       &quot;id&quot;: &quot;AC-8&quot;,</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-27T08:26:31Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 57 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>b390db9da9cca7b9e6b273c27076df1a3fe8d96682da3f627542c4ca007e6947</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

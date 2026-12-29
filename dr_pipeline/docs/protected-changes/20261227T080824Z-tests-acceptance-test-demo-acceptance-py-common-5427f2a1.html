@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>受け入れテストの変更: tests/acceptance/test_demo_acceptance.py（共通部分（どの AC にも対応しない関数や設定））</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>受け入れテストの変更: tests/acceptance/test_demo_acceptance.py（共通部分（どの AC にも対応しない関数や設定））</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>EXPECTED_EXCLUSIONS の名前と人数を今の処理に合わせる。RX_TOO_LATE は、処方がないのではなく、診断と処方が同じ月にそろわないために除外されるので、新しい理由に移す。テストの判定は変えない。</p>
+<table>
+<tr><th>タスク</th><td>受け入れテストの除外の期待値（EXPECTED_EXCLUSIONS）を、今の除外の理由の名前と人数に合わせる</td></tr>
+<tr><th>対象のファイル</th><td><code>tests/acceptance/test_demo_acceptance.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 4 行・削除 2 行、変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>2026-12-27 に、窓を診断と処方が最初にそろった月から数えるよう変え、除外の理由の名前を変えた（excluded_no_prescription_in_window → excluded_no_prescription など）。両方がそろう月がない患者には、新しい理由 excluded_no_month_with_diagnosis_and_prescription を使う。EXPECTED_EXCLUSIONS は前の名前と人数のままで、ダミーデータの説明として誤っている（どのテストも使っていないため、テストは失敗しない）。</td></tr>
+<tr><th>受け入れテストの結果</th><td>成功 6</td></tr>
+</table>
+</div>
+
+
+<h2>受け入れテストの実行結果</h2>
+<p class="meta">変更後のテストを、承認を求める前に hook が実行した結果です（2026-12-27 08:08 UTC、2 秒）。実装は現在の <code>src/</code>、データはテストが作るダミーデータです（実データは読ませていません）。失敗したテストも拒否せずに、結果をそのまま示しています。</p>
+<table class="list"><tr><th>テスト関数</th><th>確かめる AC</th><th>結果</th></tr>
+<tr><td><code>test_patients_are_in_exactly_one_split</code></td><td>AC-1</td><td><b>成功</b></td></tr>
+<tr><td><code>test_every_token_has_five_subtokens_and_pad_only_at_the_end</code></td><td>AC-2</td><td><b>成功</b></td></tr>
+<tr><td><code>test_diagnosis_levels_are_chapter_block_then_icd_prefixes</code></td><td>AC-3、AC-4</td><td><b>成功</b></td></tr>
+<tr><td><code>test_window_limits_and_inclusion_rules</code></td><td>AC-6、AC-7</td><td><b>成功</b></td></tr>
+<tr><td><code>test_nothing_is_dropped_silently</code></td><td>AC-8</td><td><b>成功</b></td></tr>
+<tr><td><code>test_summary_is_aggregate_only_and_apart_from_patient_data</code></td><td>AC-9</td><td><b>成功</b></td></tr>
+</table>
+
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>2026-12-27 に、窓を診断と処方が最初にそろった月から数えるよう変え、除外の理由の名前を変えた（excluded_no_prescription_in_window → excluded_no_prescription など）。両方がそろう月がない患者には、新しい理由 excluded_no_month_with_diagnosis_and_prescription を使う。EXPECTED_EXCLUSIONS は前の名前と人数のままで、ダミーデータの説明として誤っている（どのテストも使っていないため、テストは失敗しない）。</p>
+<h3>根拠</h3><p>変更後のダミーデータで処理を実行し、集計の除外の内訳が excluded_no_prescription 1、excluded_no_diagnosis 2、excluded_no_month_with_diagnosis_and_prescription 1、excluded_no_sex_or_age 2、excluded_no_patient_row 1 になることを確かめた。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 4 行・削除 2 行（変更後の行 97-106）</p>
+<div class="what"><p>EXPECTED_EXCLUSIONS の名前と人数を今の処理に合わせる。RX_TOO_LATE は、処方がないのではなく、診断と処方が同じ月にそろわないために除外されるので、新しい理由に移す。テストの判定は変えない。</p></div>
+<details open><summary>差分（13 行）</summary>
+<pre><span class="hunk">@@ -97,8 +97,10 @@</span>
+<span class=""> NO_RX, NO_DX, RX_TOO_LATE = 91000201, 91000202, 91000203</span>
+<span class=""> NO_SEX, NO_AGE, NO_PATIENT_ROW, ONLY_DROPPED_DX = 91000204, 91000205, 91000206, 91000207</span>
+<span class=""> EXPECTED_EXCLUSIONS = {</span>
+<span class="del">-    &quot;excluded_no_prescription_in_window&quot;: 2,  # NO_RX, RX_TOO_LATE</span>
+<span class="del">-    &quot;excluded_no_diagnosis_in_window&quot;: 2,  # NO_DX, ONLY_DROPPED_DX</span>
+<span class="add">+    &quot;excluded_no_prescription&quot;: 1,  # NO_RX</span>
+<span class="add">+    &quot;excluded_no_diagnosis&quot;: 2,  # NO_DX, ONLY_DROPPED_DX</span>
+<span class="add">+    # RX_TOO_LATE: a diagnosis and, 14 months later, a prescription, never in the same month</span>
+<span class="add">+    &quot;excluded_no_month_with_diagnosis_and_prescription&quot;: 1,</span>
+<span class="">     &quot;excluded_no_sex_or_age&quot;: 2,  # NO_SEX, NO_AGE</span>
+<span class="">     &quot;excluded_no_patient_row&quot;: 1,  # NO_PATIENT_ROW</span>
+<span class=""> }</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-27T08:08:24Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 48 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>5427f2a12285d8d5ce423a3e868748efdabd9a216ed4dc0a7618347ec8b53492</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

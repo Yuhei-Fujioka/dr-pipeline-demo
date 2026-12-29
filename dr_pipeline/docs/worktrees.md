@@ -1,0 +1,86 @@
+# worktree を使った開発
+
+worktree は、同じリポジトリの別のブランチを、別のフォルダーに同時に取り出す git の機能。複数の Claude に別々の作業を並行で任せても、互いのファイルを上書きしない。公式文書: https://code.claude.com/docs/ja/worktrees
+
+**worktree の作成、コミット、片付けは Claude とスクリプトがコンテナの中で行い、人は main への取り込みを承認する**。履歴は `/workspace/.git` の 1 か所だけにあり、Mac とコンテナで別々に管理するものはない。
+
+## 最初に 1 回だけ (人が Mac で行う。2026-12-29 に反映済み)
+
+リポジトリのルートで次を実行した。
+
+```
+bash dr_pipeline/proposals/2026-12-28-worktrees/apply.sh
+devcontainer up --workspace-folder . --remove-existing-container
+```
+
+- `.git` を書き込み可にする。`.git/config` と `.git/hooks` は読み取り専用のままにする。ここに書かれたコマンドは、Mac で git を使ったときに Mac で実行されるため。間接的に設定を差し替える方法までは防げないので、信頼できるリポジトリだけで使う。
+- 権限の規則に、下の表の承認と禁止、`/workspace` 全体に効く患者データの読み取り禁止を足す。今の規則は始めたフォルダーの中だけに効き、worktree から元のフォルダーの `data/processed` を読める。
+- コミットの名前とメールアドレスを、Mac の git の設定から `.git/config` に写す。
+
+コミットが 1 つもないと worktree は作れないため、続けて最初のコミットを Claude が作った。
+
+## 使い方
+
+```
+bash scripts/worktree.sh fix-splits                                               # コンテナの中の dr_pipeline/ で
+devcontainer exec --workspace-folder . bash scripts/worktree.sh fix-splits        # Mac から直接
+```
+
+スクリプトが `.claude/worktrees/fix-splits/` とブランチ `worktree-fix-splits` を作り、その中の `dr_pipeline/` で Claude を始める。Claude を終えたとき、取り込みが済み、失われるものがなければ、worktree とブランチを消す。残したときは理由と再開のコマンドを表示する。
+
+- **`claude -w` は使わない**。worktree のルートで始まり、その下の `dr_pipeline/.claude/` の権限の規則と hook が読み込まれない。`WorktreeCreate` hook で `dr_pipeline/` を返す方法は、Claude Code が拒否する。
+- 会話の途中での worktree への移動と、サブエージェントの `isolation: worktree` も使わない。hook の基準が元のフォルダーのままになり、Stop hook は元のフォルダーを検査し、`guard-protected.py` は変更依頼と提案文を確かめない。
+- 出発点は、元のフォルダーの今のコミット。コミットしていない変更は入らない。
+- テストと `scripts/check.sh` はそのまま動く。`.venv` は worktree ごとに自動で作られる (約 150MB)。
+- データセットを作る作業では、最初に `bash scripts/link-worktree-data.sh` を実行する。入力 (`data/raw`、`data/interim`) を元のフォルダーと共有する。出力 (`data/processed`) は、並行した作業が上書きしあわないように共有しない。
+- Mac では、main とブランチの履歴や差分は見られる (`git diff main...worktree-fix-splits`)。worktree のフォルダーの中で git を使うのはコンテナの中だけ。Mac で `git worktree prune` を実行しない (コンテナのパスが見つからず、登録が消える)。
+
+### 確かめたこと (2026-12-28〜29、Claude Code 2.1.358、コンテナの中、データを含まない写し)
+
+- `scripts/worktree.sh` の作成、再開、片付けと、失われるものがあるときに残すこと (代役の `claude` で確認)。2 つの worktree で `scripts/check.sh` が同時に通ること。作成からマージ、削除まで、`.git/config` と `.git/hooks` に書き込まないこと。
+- `claude -p -w` をサブフォルダーから始めると、サブフォルダーの hook は動かなかった。worktree のサブフォルダーで始めると、hook も読み取りの拒否も効いた。絶対パスの規則を足すと、元のフォルダーと別の worktree の読み取りも拒否された。
+- コンテナの作り直しの後、`.git` に書き込め、`.git/config` と `.git/hooks` は読み取り専用だった。
+- 確かめていないこと: 作り直した後のコンテナでの `scripts/worktree.sh` の実行、対話での起動、足した Bash の規則の動作。
+
+## Claude に任せる操作
+
+分け方の基準は、その操作が worktree の外に影響するかと、元に戻せるか。両社とも、git の操作ごとの権限の一覧は公開していない。下の表は、両社の文書にある既定の動作と危険の説明をもとに、このリポジトリ向けに決めた案。
+
+| 操作 | 権限 | 理由 |
+|---|---|---|
+| worktree を作る、中のファイルを編集する、テストする | 自由 | 影響が worktree の中に収まる |
+| ブランチを作る、コミットする | 自由 | 元に戻せる |
+| main の変更を作業ブランチに取り込む、衝突を直す | 自由 | 元に戻せる。保護されたファイルで衝突したら、人が決める |
+| 変更の残っていない worktree と、取り込み済みのブランチの削除 | 自由 | 残っている変更があれば git が止める |
+| main への取り込み (`git -C /workspace merge worktree-<名前>`) | 承認 | 全員の出発点が変わる |
+| 変更の残る worktree や、取り込んでいないブランチの削除 (`--force`、`git branch -D`) | 承認 | 作業が消える |
+| `git restore`、`git stash drop`、`git stash clear` | 承認 | コミットしていない変更が消える |
+| push | 承認 | 外部に出る。今は GitHub も認証情報もない。GitHub を使うときに、作業ブランチの push と pull request の作成を自由にするか見直す |
+| 強制 push、`git reset --hard`、`git clean`、`git checkout --` | 禁止 | 履歴やコミットしていない変更が消える |
+| `git add -f` | 禁止 | `.gitignore` を無視して患者データをコミットできる |
+
+規則の限界: 権限の規則はコマンドの文字列を見るだけなので、書き方を変えるとすり抜ける。GitHub を使うなら、main を確実に守るにはブランチ保護が要る (非公開のリポジトリでは有料のプラン)。
+
+### 流れ
+
+1. Claude が worktree で変更し、`scripts/check.sh` と、別の Claude のレビュー (`reviewer` か `/code-review`) を通して、コミットする。
+2. Claude が、目的、確かめたことと結果、確かめていないこと、保護されたファイルの変更の有無を示し、取り込みを実行する。承認画面が出て、人が決める。
+3. Claude を終えると、スクリプトが worktree とブランチを片付ける。
+
+### 根拠 (2026-12-28 に確認、29 日に追加)
+
+| 論点 | Anthropic | OpenAI |
+|---|---|---|
+| 作業フォルダーの中の編集 | 自動で許可 [A1] | 自動で許可 [O1] |
+| worktree の作成 | Claude Code が作り、変更がなければ消す [A2] | Codex が作る [O6] |
+| `.git` への書き込み | 保護されたパス。auto mode では自動判定に回る [A1]。Dev Container のページは、ワークスペースを書き込み可でつなぐ前提で、`.git` の読み取り専用には触れていない [A4] | 既定で読み取り専用。worktree の実体の `.git` も含む [O1] |
+| Dev Container | 信頼できるリポジトリだけで使い、様子を見る [A4] | 同じ [O1] |
+| 作業フォルダーの外の編集 | worktree の会話からは、元のフォルダーの編集を止める [A2] | 承認が要る [O1] |
+| push、pull request の作成 | auto mode では、main も含めて自動で許可。止めたければ規則を足す [A1] | ネットワークが既定で切れているため、承認が要ると読める (推測) [O1] |
+| 強制 push、変更を捨てる操作 | auto mode が既定で止める [A1] | 取り返しのつかない操作は止める [O2]。git の個別の操作は書かれていない |
+| マージ | 人が承認していないものは、auto mode が既定で止める [A1]。最後はブランチ保護と人が決める [A3] | 手引きでは、最終レビューとマージは人が担う [O3]。自社の一例では Agent がマージするが、一般化できないとしている [O4] |
+| 権限の広げ方 | 決まりは文章でなく規則で守らせる [A1] | 狭く始め、必要が分かってから広げる [O5] |
+
+- A1 https://code.claude.com/docs/en/permission-modes 、A2 https://code.claude.com/docs/en/worktrees 、A3 https://code.claude.com/docs/en/best-practices
+- O1 https://learn.chatgpt.com/docs/agent-approvals-security 、O2 https://learn.chatgpt.com/docs/sandboxing/auto-review 、O3 https://learn.chatgpt.com/guides/build-ai-native-engineering-team 、O4 https://openai.com/index/harness-engineering/ 、O5 https://learn.chatgpt.com/guides/best-practices
+- 追加: A4 https://code.claude.com/docs/en/devcontainer 、O6 https://learn.chatgpt.com/docs/environments/git-worktrees

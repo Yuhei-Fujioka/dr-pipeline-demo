@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>受け入れ基準の変更: AC-6 窓は両方が最初にそろった月から始まり、窓と件数の上限を守る</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>受け入れ基準の変更: AC-6 窓は両方が最初にそろった月から始まり、窓と件数の上限を守る</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>AC-6 の題名と基準に、窓の始まり（診断と処方が最初に同じ月にそろった月、その月は 0 か月目としてデータセットに含まれる）を加え、件数は重複を除いた数とする。理由・出典を更新し、テストの状況を「一部対応」にする（受け入れテストの更新は別の依頼で行う）。</p>
+<table>
+<tr><th>タスク</th><td>AC-6 に、窓が診断と処方の最初にそろった月から始まることを加える</td></tr>
+<tr><th>対象のファイル</th><td><code>docs/acceptance-criteria.json</code></td></tr>
+<tr><th>変更の規模</th><td>追加 5 行・削除 5 行、変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>人の決定（2026-12-27）。窓は両方が最初にそろった月から 12 か月とし、1 か月の件数の上限は論文に合わせて診断 50 件・処方 30 件とする。今の AC-6 は窓の始まりを「最初の月」としか書いておらず、どの月から数えるかが定まらない。</td></tr>
+</table>
+</div>
+<div class="ac"><p class="meta">変更後の基準</p><p><b>AC-6 窓は両方が最初にそろった月から始まり、窓と件数の上限を守る</b></p><p>窓は、患者の診断と処方が最初に同じ月にそろった月から 12 か月で、その月（0 か月目）はデータセットに含まれる。どの月も、窓の中（0〜11 か月後）にある。どの月も、重複を除いた診断は 50 件以下、処方は 30 件以下である。</p></div>
+
+
+
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>人の決定（2026-12-27）。窓は両方が最初にそろった月から 12 か月とし、1 か月の件数の上限は論文に合わせて診断 50 件・処方 30 件とする。今の AC-6 は窓の始まりを「最初の月」としか書いておらず、どの月から数えるかが定まらない。</p>
+<h3>根拠</h3><p>src/drugrepo/data/monthly.py は、両方がある月の最初を窓の始まりにするよう変更済みで、単体テスト test_window_starts_at_the_first_month_holding_both が確かめている。デモ版の集計で、含めた患者は 100 人、月は 169 か月ですべて両方をもつ。件数の上限は設定の既定値と集計の config で 50・30。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. AC-6</h3>
+<p class="meta">追加 5 行・削除 5 行（変更後の行 61-72）</p>
+<div class="what"><p>AC-6 の題名と基準に、窓の始まり（診断と処方が最初に同じ月にそろった月、その月は 0 か月目としてデータセットに含まれる）を加え、件数は重複を除いた数とする。理由・出典を更新し、テストの状況を「一部対応」にする（受け入れテストの更新は別の依頼で行う）。</p></div>
+<details open><summary>差分（18 行）</summary>
+<pre><span class="hunk">@@ -61,12 +61,12 @@</span>
+<span class="">     },</span>
+<span class="">     {</span>
+<span class="">       &quot;id&quot;: &quot;AC-6&quot;,</span>
+<span class="del">-      &quot;title&quot;: &quot;窓と件数の上限を守る&quot;,</span>
+<span class="del">-      &quot;criterion&quot;: &quot;どの月も、窓の中（最初の月から 0〜11 か月後）にある。どの月も、診断は 50 件以下、処方は 30 件以下である。&quot;,</span>
+<span class="del">-      &quot;why&quot;: &quot;論文は月ごとのレセプトを一定の期間と件数で区切って入力する。上限は入力の長さを抑えるための設定。&quot;,</span>
+<span class="del">-      &quot;source&quot;: &quot;CLAUDE.md の暫定の判断（時間の単位は暦月、窓は 12 か月）&quot;,</span>
+<span class="add">+      &quot;title&quot;: &quot;窓は両方が最初にそろった月から始まり、窓と件数の上限を守る&quot;,</span>
+<span class="add">+      &quot;criterion&quot;: &quot;窓は、患者の診断と処方が最初に同じ月にそろった月から 12 か月で、その月（0 か月目）はデータセットに含まれる。どの月も、窓の中（0〜11 か月後）にある。どの月も、重複を除いた診断は 50 件以下、処方は 30 件以下である。&quot;,</span>
+<span class="add">+      &quot;why&quot;: &quot;論文は月ごとのレセプトを一定の期間と件数で区切って入力する。データセットには診断と処方の両方がある月だけを含める（AC-7）ので、窓もそのような月から数え、使えない月で窓の期間を使わないようにする。件数の上限は論文に合わせる。&quot;,</span>
+<span class="add">+      &quot;source&quot;: &quot;CLAUDE.md の暫定の判断（時間の単位は暦月、窓は 12 か月）。窓の始まりと件数の上限は人が決定（2026-12-27）&quot;,</span>
+<span class="">       &quot;tests&quot;: [&quot;test_window_limits_and_inclusion_rules&quot;],</span>
+<span class="del">-      &quot;test_status&quot;: &quot;対応済み&quot;</span>
+<span class="add">+      &quot;test_status&quot;: &quot;一部対応（今のテストは、窓の中にあることと件数の上限だけを確かめ、窓の始まりは確かめていない）&quot;</span>
+<span class="">     },</span>
+<span class="">     {</span>
+<span class="">       &quot;id&quot;: &quot;AC-7&quot;,</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-27T08:04:55Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 35 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>158e66fdf7b20d491f27478d3046d058b1ee1683f7e6f533d971f5173af4ac87</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

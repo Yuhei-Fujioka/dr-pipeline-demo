@@ -1,0 +1,2 @@
+# Lines are only ever appended, so keep both sides when two worktrees add requests.
+docs/protected-change-requests.jsonl merge=union

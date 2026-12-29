@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-protected.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.box th { text-align: left; padding-right: 1.5rem; vertical-align: top; white-space: nowrap; }
+.warn { background: #fff4e0; border: 1px solid #f0c36d; padding: .6rem 1rem; margin: 1rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>受け入れ基準と受け入れテストの変更を、1 回につき 1 つの AC（とその子）に限り、AC ごとに文書を作るようにする。子の AC があるときは、子ごとの文書と親の総括文書を作る。差分は、変更のまとまりではなく変更箇所の境目で切る。</p>
+<table>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-protected.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 372 行・削除 111 行、
+変更箇所 6 か所</td></tr>
+<tr><th>理由</th><td>人の指示（2026-12-22）に合わせるため。受け入れ基準の変更は AC ごとに 1 つの文書にする。AC が大きい場合は子の AC に分け、子ごとの文書と親の総括文書を作る。関係のない複数の AC を 1 つの文書にまとめることは禁止する。人の決定により、1 回の編集で変えるのは 1 つの AC（とその子）だけとし、受け入れテストの変更にも同じ規則を当てる。あわせて、新しいファイルや大きな書き換えで、すべての変更箇所が 1 つの節にまとまってしまう不具合を直す。</td></tr>
+</table>
+</div>
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）</a> <span class="meta">+22 / −9</span></li>
+<li><a href="#s2">locate</a> <span class="meta">+4 / −0</span></li>
+<li><a href="#s3">says_where、split_by_place、family、load_criteria、owners</a> <span class="meta">+84 / −24</span></li>
+<li><a href="#s4">section_html、write_document、ac_box、page</a> <span class="meta">+42 / −26</span></li>
+<li><a href="#s5">write_document、page</a> <span class="meta">+7 / −19</span></li>
+<li><a href="#s6">main</a> <span class="meta">+213 / −33</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>人の指示（2026-12-22）に合わせるため。受け入れ基準の変更は AC ごとに 1 つの文書にする。AC が大きい場合は子の AC に分け、子ごとの文書と親の総括文書を作る。関係のない複数の AC を 1 つの文書にまとめることは禁止する。人の決定により、1 回の編集で変えるのは 1 つの AC（とその子）だけとし、受け入れテストの変更にも同じ規則を当てる。あわせて、新しいファイルや大きな書き換えで、すべての変更箇所が 1 つの節にまとまってしまう不具合を直す。</p>
+<h3>根拠</h3><p>今の hook では、受け入れ基準ファイルを作ったときに 10 個の AC とファイル冒頭が 1 つの文書の 1 つの節になった（docs/protected-changes/20261222T004708Z-docs-acceptance-criteria-json-9567c646.html）。新しい版を作業用のコピーで 11 の場合について試し、すべて期待どおりだった。1 つの AC だけの変更は許可して文書 1 つ。関係のない 2 つの AC にまたがる変更と、対象の AC と違う AC に触れる変更は拒否。AC-11 の追加は、直前の AC-10 の閉じ括弧の変更に影響されず許可。AC-5 を子に分けると、総括文書 1 つと子の文書 2 つ。AC-3 と AC-4 の両方を確かめるテスト関数を AC-4 として変えると、許可したうえで AC-3 にも影響すると文書に明記。基準に載っていないテスト関数の追加は拒否。テストの共通部分（fixture）は、対象を共通部分にしたときだけ許可。基準ファイル冒頭の変更、hook ファイルの変更、対象のない依頼の拒否も確認した。ruff の検査と scripts/check.sh（20 件）も通る。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 22 行・削除 9 行（変更後の行 2-30, 38-57）</p>
+<div class="what"><p>説明文を新しい規則に合わせて書き直す。受け入れ基準とテストの場所、対象（scope）の特別な値（header: 基準ファイルの冒頭、common: テストの共通部分）、JSON の括弧だけの行を表す定数を追加する。</p></div>
+<details open><summary>差分（60 行）</summary>
+<pre><span class="hunk">@@ -2,24 +2,29 @@</span>
+<span class=""> and the human who approves it must be able to see, and read, exactly what changes.</span>
+<span class=""> </span>
+<span class=""> The protected paths are also `ask` rules in .claude/settings.json, so a human approves every</span>
+<span class="del">-change. Before editing one, Claude appends a change request to docs/protected-change-requests.jsonl:</span>
+<span class="del">-the target, the reason, the evidence, a short summary and, when the change touches more than one</span>
+<span class="del">-place, an explanation for each place (&quot;changes&quot;: [{&quot;where&quot;: ..., &quot;what&quot;: ...}]). This hook then:</span>
+<span class="add">+change. Before editing one, Claude appends a change request to docs/protected-change-requests.jsonl.</span>
+<span class="add">+This hook then:</span>
+<span class=""> </span>
+<span class=""> 1. refuses the edit unless there is an unused, recent, complete request for that file;</span>
+<span class=""> 2. computes the diff itself from the file on disk and the tool input, so the diff the human</span>
+<span class="">    sees is the change that will be made, not Claude&#x27;s description of it;</span>
+<span class=""> 3. splits the diff by place (Python: top-level function or class; JSON: the nearest &quot;id&quot;;</span>
+<span class="">    shell: function) and refuses the edit if a place has no explanation;</span>
+<span class="del">-4. writes an HTML document to docs/protected-changes/: summary, table of contents, reason and</span>
+<span class="del">-   evidence, then each place with its explanation and its part of the diff;</span>
+<span class="del">-5. appends a review record with the document&#x27;s path and the change&#x27;s hash to the request log,</span>
+<span class="add">+4. for the acceptance criteria (docs/acceptance-criteria.json) and the acceptance tests</span>
+<span class="add">+   (tests/acceptance/), checks that the edit changes one acceptance criterion (AC) only, with</span>
+<span class="add">+   its child ACs (AC-5.1 is a child of AC-5). A test function belongs to the ACs whose &quot;tests&quot;</span>
+<span class="add">+   list names it; a new test function must be listed under an AC first. Parts that belong to no</span>
+<span class="add">+   AC (the criteria file&#x27;s header, the tests&#x27; shared fixtures) are changed in edits of their own;</span>
+<span class="add">+5. writes HTML documents to docs/protected-changes/: one per AC, or, when child ACs change, one</span>
+<span class="add">+   per child AC and a summary for the parent. Other protected files get one document with a</span>
+<span class="add">+   section per place. Unrelated ACs never share a document;</span>
+<span class="add">+6. appends a review record with the documents&#x27; paths and the change&#x27;s hash to the request log,</span>
+<span class="">    which also marks the request as used: every edit needs its own request;</span>
+<span class="del">-6. asks the human, showing a short summary and the document&#x27;s path.</span>
+<span class="add">+7. asks the human, showing a short summary and the documents&#x27; paths.</span>
+<span class=""> </span>
+<span class=""> Limits: the request is written by Claude, so the reason, evidence and explanations are Claude&#x27;s</span>
+<span class="del">-claims; only the diff and its split into places are computed independently. Edits made outside</span>
+<span class="del">-these tools (e.g. a script run from Bash) are not seen by this hook.</span>
+<span class="add">+claims; only the diff, its split into places and the AC each place belongs to are computed</span>
+<span class="add">+independently. Edits made outside these tools (e.g. a script run from Bash) are not seen here.</span>
+<span class=""> &quot;&quot;&quot;</span>
+<span class=""> </span>
+<span class=""> import datetime</span>
+<span class="hunk">@@ -33,12 +38,20 @@</span>
+<span class=""> import sys</span>
+<span class=""> </span>
+<span class=""> PROTECTED = (&quot;.claude/hooks/&quot;, &quot;tests/acceptance/&quot;, &quot;docs/acceptance-criteria.json&quot;)</span>
+<span class="add">+CRITERIA = &quot;docs/acceptance-criteria.json&quot;</span>
+<span class="add">+TESTS = &quot;tests/acceptance/&quot;</span>
+<span class=""> LOG = &quot;docs/protected-change-requests.jsonl&quot;</span>
+<span class=""> DOC_DIR = &quot;docs/protected-changes&quot;</span>
+<span class=""> MAX_AGE = datetime.timedelta(hours=1)</span>
+<span class=""> PROMPT_TEXT_LIMIT = 300</span>
+<span class=""> OPEN_DIFF_LINES = 60  # longer diffs start folded in the document</span>
+<span class=""> HEAD = &quot;（ファイル冒頭）&quot;</span>
+<span class="add">+HEADER, COMMON = &quot;header&quot;, &quot;common&quot;</span>
+<span class="add">+SCOPE_LABEL = {</span>
+<span class="add">+    HEADER: &quot;ファイル冒頭（どの AC にも属さない部分）&quot;,</span>
+<span class="add">+    COMMON: &quot;共通部分（どの AC にも対応しない関数や設定）&quot;,</span>
+<span class="add">+}</span>
+<span class="add">+JSON_PUNCTUATION = {&quot;{&quot;, &quot;}&quot;, &quot;},&quot;, &quot;[&quot;, &quot;]&quot;, &quot;],&quot;, &quot;{},&quot;, &quot;[],&quot;}</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def decide(decision: str, reason: str) -&gt; None:</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. locate</h3>
+<p class="meta">追加 4 行・削除 0 行（変更後の行 136-145）</p>
+<div class="what"><p>JSON で、開き括弧 { だけの行は、次の行の &quot;id&quot; の AC に属するとみなす。これまでは直前の AC に数えられていた。</p></div>
+<details open><summary>差分（11 行）</summary>
+<pre><span class="hunk">@@ -123,6 +136,10 @@</span>
+<span class="">         pattern = re.compile(r&quot;(?:function\s+)?([A-Za-z_][\w-]*)\s*\(\)\s*\{&quot;)</span>
+<span class="">     else:</span>
+<span class="">         return &quot;（ファイル全体）&quot;</span>
+<span class="add">+    if target.endswith(&quot;.json&quot;) and index + 1 &lt; len(lines) and lines[index].strip() == &quot;{&quot;:</span>
+<span class="add">+        m = pattern.match(lines[index + 1])  # an object&#x27;s opening brace belongs to its &quot;id&quot;</span>
+<span class="add">+        if m:</span>
+<span class="add">+            return m.group(1)</span>
+<span class="">     for j in range(min(index, len(lines) - 1), -1, -1):</span>
+<span class="">         m = pattern.match(lines[j])</span>
+<span class="">         if m:</span></pre></details>
+</section>
+<section id="s3">
+<h3>3. says_where、split_by_place、family、load_criteria、owners</h3>
+<p class="meta">追加 84 行・削除 24 行（変更後の行 147-246）</p>
+<div class="what"><p><b>says_where</b>: 新設。変更された行が、どの箇所の変更かを示す行かを判定する。空行と、JSON の括弧だけの行（AC を追加すると直前の AC の閉じ括弧に読点が付く、など）は示さないとみなす。</p><p><b>split_by_place</b>: 差分を、変更のまとまりごとではなく、変更箇所の境目で切る。箇所を示さない行だけの並びは、隣の箇所に含める。削除だけの箇所は、行番号の範囲を「削除のみ」と表示する。</p><p><b>family</b>: 新設。子の AC が属する最上位の AC を求める（AC-5.1 は AC-5 に属する）。</p><p><b>load_criteria</b>: 新設。受け入れ基準ファイルを読み、AC の ID ごとの内容を返す。</p><p><b>owners</b>: 新設。変更箇所がどの AC に属するかを求める。基準ファイルでは AC の ID そのもの。テストでは、基準の tests 欄にその関数名がある AC。どこにも載っていないテスト関数は空（拒否の対象）、テスト以外の関数やファイル冒頭は共通部分。</p></div>
+<details><summary>差分（125 行）</summary>
+<pre><span class="hunk">@@ -130,40 +147,100 @@</span>
+<span class="">     return HEAD</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class="add">+def says_where(target: str, text: str) -&gt; bool:</span>
+<span class="add">+    &quot;&quot;&quot;Whether a changed line tells where a change is: blank lines and JSON brackets do not.&quot;&quot;&quot;</span>
+<span class="add">+    stripped = text.strip()</span>
+<span class="add">+    return bool(stripped) and not (target.endswith(&quot;.json&quot;) and stripped in JSON_PUNCTUATION)</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class=""> def split_by_place(target: str, old: list[str], new: list[str]) -&gt; list[dict]:</span>
+<span class="del">-    &quot;&quot;&quot;Hunks of the diff, grouped by the places their changed lines belong to, in file order.&quot;&quot;&quot;</span>
+<span class="add">+    &quot;&quot;&quot;The diff, cut wherever the place changes, so that each section shows one place.</span>
+<span class="add">+</span>
+<span class="add">+    Sections are in file order, and every hunk is cut at place boundaries, so a new file or a</span>
+<span class="add">+    large rewrite is still shown place by place. A run of lines that changes nothing that tells</span>
+<span class="add">+    where a change is (see says_where) joins the next run, or the previous one at the end of a</span>
+<span class="add">+    hunk.</span>
+<span class="add">+    &quot;&quot;&quot;</span>
+<span class="">     sections: dict[str, dict] = {}</span>
+<span class="">     matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)</span>
+<span class="">     for group in matcher.get_grouped_opcodes(3):</span>
+<span class="del">-        body, places, added, removed = [], [], 0, 0</span>
+<span class="add">+        rows = []  # (sign, text, place, old line number, new line number)</span>
+<span class="">         for tag, i1, i2, j1, j2 in group:</span>
+<span class="">             if tag == &quot;equal&quot;:</span>
+<span class="del">-                body += [(&quot; &quot;, line) for line in old[i1:i2]]</span>
+<span class="add">+                rows += [</span>
+<span class="add">+                    (&quot; &quot;, old[i1 + k], locate(target, new, j1 + k), i1 + k + 1, j1 + k + 1)</span>
+<span class="add">+                    for k in range(i2 - i1)</span>
+<span class="add">+                ]</span>
+<span class="">                 continue</span>
+<span class="del">-            for i in range(i1, i2):</span>
+<span class="del">-                body.append((&quot;-&quot;, old[i]))</span>
+<span class="del">-                places.append((old[i].strip() != &quot;&quot;, locate(target, old, i)))</span>
+<span class="del">-                removed += 1</span>
+<span class="del">-            for j in range(j1, j2):</span>
+<span class="del">-                body.append((&quot;+&quot;, new[j]))</span>
+<span class="del">-                places.append((new[j].strip() != &quot;&quot;, locate(target, new, j)))</span>
+<span class="del">-                added += 1</span>
+<span class="del">-        a1, a2, b1, b2 = group[0][1], group[-1][2], group[0][3], group[-1][4]</span>
+<span class="del">-        header = f&quot;@@ -{a1 + 1},{a2 - a1} +{b1 + 1},{b2 - b1} @@&quot;</span>
+<span class="del">-        # blank lines say nothing about where a change is, unless only blank lines changed</span>
+<span class="del">-        named = [name for filled, name in places if filled] or [name for _, name in places]</span>
+<span class="del">-        names = list(dict.fromkeys(named))</span>
+<span class="del">-        key = &quot;、&quot;.join(names)</span>
+<span class="del">-        section = sections.setdefault(</span>
+<span class="del">-            key, {&quot;title&quot;: key, &quot;places&quot;: names, &quot;hunks&quot;: [], &quot;added&quot;: 0, &quot;removed&quot;: 0}</span>
+<span class="del">-        )</span>
+<span class="del">-        section[&quot;hunks&quot;].append((header, body, b1 + 1, b2))</span>
+<span class="del">-        section[&quot;added&quot;] += added</span>
+<span class="del">-        section[&quot;removed&quot;] += removed</span>
+<span class="add">+            rows += [(&quot;-&quot;, old[i], locate(target, old, i), i + 1, None) for i in range(i1, i2)]</span>
+<span class="add">+            rows += [(&quot;+&quot;, new[j], locate(target, new, j), None, j + 1) for j in range(j1, j2)]</span>
+<span class="add">+</span>
+<span class="add">+        runs: list[list] = []</span>
+<span class="add">+        for row in rows:</span>
+<span class="add">+            if runs and runs[-1][0][2] == row[2]:</span>
+<span class="add">+                runs[-1].append(row)</span>
+<span class="add">+            else:</span>
+<span class="add">+                runs.append([row])</span>
+<span class="add">+        merged: list[list] = []</span>
+<span class="add">+        pending: list = []</span>
+<span class="add">+        for run in runs:</span>
+<span class="add">+            if any(sign != &quot; &quot; and says_where(target, text) for sign, text, *_ in run):</span>
+<span class="add">+                merged.append(pending + run)</span>
+<span class="add">+                pending = []</span>
+<span class="add">+            else:</span>
+<span class="add">+                pending += run</span>
+<span class="add">+        if pending:</span>
+<span class="add">+            if merged:</span>
+<span class="add">+                merged[-1] += pending</span>
+<span class="add">+            else:</span>
+<span class="add">+                merged.append(pending)</span>
+<span class="add">+</span>
+<span class="add">+        for run in merged:</span>
+<span class="add">+            changed = [r for r in run if r[0] != &quot; &quot;]</span>
+<span class="add">+            if not changed:</span>
+<span class="add">+                continue</span>
+<span class="add">+            named = [r[2] for r in changed if says_where(target, r[1])]</span>
+<span class="add">+            place = (named or [r[2] for r in changed])[0]</span>
+<span class="add">+            olds = [r[3] for r in run if r[3] is not None]</span>
+<span class="add">+            news = [r[4] for r in run if r[4] is not None]</span>
+<span class="add">+            header = (</span>
+<span class="add">+                f&quot;@@ -{olds[0] if olds else 0},{len(olds)} +{news[0] if news else 0},{len(news)} @@&quot;</span>
+<span class="add">+            )</span>
+<span class="add">+            span = f&quot;{news[0]}-{news[-1]}&quot; if news else &quot;（削除のみ）&quot;</span>
+<span class="add">+            section = sections.setdefault(</span>
+<span class="add">+                place, {&quot;title&quot;: place, &quot;hunks&quot;: [], &quot;added&quot;: 0, &quot;removed&quot;: 0}</span>
+<span class="add">+            )</span>
+<span class="add">+            section[&quot;hunks&quot;].append((header, [(r[0], r[1]) for r in run], span))</span>
+<span class="add">+            section[&quot;added&quot;] += sum(1 for r in run if r[0] == &quot;+&quot;)</span>
+<span class="add">+            section[&quot;removed&quot;] += sum(1 for r in run if r[0] == &quot;-&quot;)</span>
+<span class="">     return list(sections.values())</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class="del">-# --- the document ----------------------------------------------------------------------------</span>
+<span class="add">+# --- acceptance criteria ---------------------------------------------------------------------</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class="add">+def family(ac_id: str) -&gt; str:</span>
+<span class="add">+    &quot;&quot;&quot;The top-level AC an AC belongs to: AC-5.1 and AC-5.1.2 belong to AC-5.&quot;&quot;&quot;</span>
+<span class="add">+    return ac_id.split(&quot;.&quot;)[0]</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class="add">+def load_criteria(text: str) -&gt; dict[str, dict]:</span>
+<span class="add">+    data = json.loads(text)</span>
+<span class="add">+    items = data.get(&quot;criteria&quot;, []) if isinstance(data, dict) else []</span>
+<span class="add">+    return {str(c[&quot;id&quot;]): c for c in items if isinstance(c, dict) and &quot;id&quot; in c}</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class="add">+def owners(kind: str, place: str, criteria: dict[str, dict]) -&gt; list[tuple[str, str]]:</span>
+<span class="add">+    &quot;&quot;&quot;(family, unit) pairs a place belongs to. Empty: a test function listed under no AC.&quot;&quot;&quot;</span>
+<span class="add">+    if kind == &quot;criteria&quot;:</span>
+<span class="add">+        return [(HEADER, HEADER)] if place == HEAD else [(family(place), place)]</span>
+<span class="add">+    listed = [i for i, c in criteria.items() if place in (c.get(&quot;tests&quot;) or [])]</span>
+<span class="add">+    if listed:</span>
+<span class="add">+        return [(family(i), i) for i in listed]</span>
+<span class="add">+    return [] if place.startswith(&quot;test_&quot;) else [(COMMON, COMMON)]</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class="add">+# --- the documents ---------------------------------------------------------------------------</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def esc(value: object, empty: str = &quot;（記載なし）&quot;) -&gt; str:</span></pre></details>
+</section>
+<section id="s4">
+<h3>4. section_html、write_document、ac_box、page</h3>
+<p class="meta">追加 42 行・削除 26 行（変更後の行 248-322）</p>
+<div class="what"><p><b>section_html</b>: 新しい差分の形に合わせる。箇所ごとに、説明のほか補足（この関数がほかの AC の確認も兼ねている、など）を表示できるようにする。</p><p><b>write_document</b>: 削除。文書の組み立ては page に移す。</p><p><b>ac_box</b>: 新設。文書に、対象の AC の題名と基準の文を表示する枠を作る。</p><p><b>page</b>: 新設。1 つの HTML 文書を組み立てる。冒頭に概要、対象の AC の基準、子の AC の一覧（総括文書のとき）、箇所が 2 つ以上なら目次、その後に理由と根拠、箇所ごとの説明と差分、記録を置く。</p></div>
+<details><summary>差分（102 行）</summary>
+<pre><span class="hunk">@@ -171,59 +248,75 @@</span>
+<span class="">     return html.escape(text).replace(&quot;\n&quot;, &quot;&lt;br&gt;&quot;) if text else empty</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class="del">-def section_html(number: int, section: dict, notes: dict[str, str]) -&gt; str:</span>
+<span class="del">-    lines = sum(len(body) + 1 for _, body, _, _ in section[&quot;hunks&quot;])</span>
+<span class="add">+def section_html(number: int, section: dict, note: str, extra: str = &quot;&quot;) -&gt; str:</span>
+<span class="add">+    lines = sum(len(body) + 1 for _, body, _ in section[&quot;hunks&quot;])</span>
+<span class="">     rows = []</span>
+<span class="del">-    for header, body, _, _ in section[&quot;hunks&quot;]:</span>
+<span class="add">+    for header, body, _ in section[&quot;hunks&quot;]:</span>
+<span class="">         rows.append(f&#x27;&lt;span class=&quot;hunk&quot;&gt;{html.escape(header)}&lt;/span&gt;&#x27;)</span>
+<span class="">         for sign, line in body:</span>
+<span class="">             cls = {&quot;+&quot;: &quot;add&quot;, &quot;-&quot;: &quot;del&quot;}.get(sign, &quot;&quot;)</span>
+<span class="">             rows.append(f&#x27;&lt;span class=&quot;{cls}&quot;&gt;{sign}{html.escape(line.rstrip(chr(10)))}&lt;/span&gt;&#x27;)</span>
+<span class="del">-    ranges = &quot;, &quot;.join(f&quot;{b1}-{max(b1, b2)}&quot; for _, _, b1, b2 in section[&quot;hunks&quot;])</span>
+<span class="del">-    what = &quot;&quot;.join(</span>
+<span class="del">-        f&quot;&lt;p&gt;&lt;b&gt;{html.escape(p)}&lt;/b&gt;: {esc(notes.get(p))}&lt;/p&gt;&quot;</span>
+<span class="del">-        if len(section[&quot;places&quot;]) &gt; 1</span>
+<span class="del">-        else f&quot;&lt;p&gt;{esc(notes.get(p))}&lt;/p&gt;&quot;</span>
+<span class="del">-        for p in section[&quot;places&quot;]</span>
+<span class="del">-    )</span>
+<span class="add">+    ranges = &quot;, &quot;.join(span for _, _, span in section[&quot;hunks&quot;])</span>
+<span class="">     is_open = &quot; open&quot; if lines &lt;= OPEN_DIFF_LINES else &quot;&quot;</span>
+<span class="">     return f&quot;&quot;&quot;</span>
+<span class=""> &lt;section id=&quot;s{number}&quot;&gt;</span>
+<span class=""> &lt;h3&gt;{number}. {html.escape(section[&quot;title&quot;])}&lt;/h3&gt;</span>
+<span class=""> &lt;p class=&quot;meta&quot;&gt;追加 {section[&quot;added&quot;]} 行・削除 {section[&quot;removed&quot;]} 行（変更後の行 {ranges}）&lt;/p&gt;</span>
+<span class="del">-&lt;div class=&quot;what&quot;&gt;{what}&lt;/div&gt;</span>
+<span class="add">+&lt;div class=&quot;what&quot;&gt;&lt;p&gt;{esc(note)}&lt;/p&gt;{extra}&lt;/div&gt;</span>
+<span class=""> &lt;details{is_open}&gt;&lt;summary&gt;差分（{lines} 行）&lt;/summary&gt;</span>
+<span class=""> &lt;pre&gt;{chr(10).join(rows)}&lt;/pre&gt;&lt;/details&gt;</span>
+<span class=""> &lt;/section&gt;&quot;&quot;&quot;</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class="del">-def write_document(path: pathlib.Path, m: dict) -&gt; None:</span>
+<span class="add">+def ac_box(ac_id: str, criterion: dict | None, label: str) -&gt; str:</span>
+<span class="add">+    if not criterion:</span>
+<span class="add">+        return f&#x27;&lt;div class=&quot;ac&quot;&gt;&lt;b&gt;{html.escape(ac_id)}&lt;/b&gt;（{label}: 記載なし）&lt;/div&gt;&#x27;</span>
+<span class="add">+    return (</span>
+<span class="add">+        f&#x27;&lt;div class=&quot;ac&quot;&gt;&lt;p class=&quot;meta&quot;&gt;{label}&lt;/p&gt;&#x27;</span>
+<span class="add">+        f&quot;&lt;p&gt;&lt;b&gt;{html.escape(ac_id)} {esc(criterion.get(&#x27;title&#x27;), &#x27;&#x27;)}&lt;/b&gt;&lt;/p&gt;&quot;</span>
+<span class="add">+        f&quot;&lt;p&gt;{esc(criterion.get(&#x27;criterion&#x27;))}&lt;/p&gt;&lt;/div&gt;&quot;</span>
+<span class="add">+    )</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class="add">+def page(m: dict) -&gt; str:</span>
+<span class="add">+    &quot;&quot;&quot;One HTML document. m: heading, summary, rows, box, children, sections, notes, extras,</span>
+<span class="add">+    reason, evidence, record.&quot;&quot;&quot;</span>
+<span class="">     sections = m[&quot;sections&quot;]</span>
+<span class="del">-    toc = &quot;\n&quot;.join(</span>
+<span class="del">-        f&#x27;&lt;li&gt;&lt;a href=&quot;#s{i}&quot;&gt;{html.escape(s[&quot;title&quot;])}&lt;/a&gt;&#x27;</span>
+<span class="del">-        f&#x27; &lt;span class=&quot;meta&quot;&gt;+{s[&quot;added&quot;]} / −{s[&quot;removed&quot;]}&lt;/span&gt;&lt;/li&gt;&#x27;</span>
+<span class="add">+    toc = &quot;&quot;</span>
+<span class="add">+    if len(sections) &gt; 1:</span>
+<span class="add">+        items = &quot;\n&quot;.join(</span>
+<span class="add">+            f&#x27;&lt;li&gt;&lt;a href=&quot;#s{i}&quot;&gt;{html.escape(s[&quot;title&quot;])}&lt;/a&gt;&#x27;</span>
+<span class="add">+            f&#x27; &lt;span class=&quot;meta&quot;&gt;+{s[&quot;added&quot;]} / −{s[&quot;removed&quot;]}&lt;/span&gt;&lt;/li&gt;&#x27;</span>
+<span class="add">+            for i, s in enumerate(sections, start=1)</span>
+<span class="add">+        )</span>
+<span class="add">+        toc = f&quot;&lt;h2&gt;目次&lt;/h2&gt;\n&lt;ol&gt;\n{items}\n&lt;/ol&gt;&quot;</span>
+<span class="add">+    body = &quot;&quot;.join(</span>
+<span class="add">+        section_html(i, s, m[&quot;notes&quot;].get(s[&quot;title&quot;], &quot;&quot;), m[&quot;extras&quot;].get(s[&quot;title&quot;], &quot;&quot;))</span>
+<span class="">         for i, s in enumerate(sections, start=1)</span>
+<span class="">     )</span>
+<span class="del">-    body = &quot;&quot;.join(section_html(i, s, m[&quot;notes&quot;]) for i, s in enumerate(sections, start=1))</span>
+<span class="del">-    stray = [w for w in m[&quot;notes&quot;] if w not in {p for s in sections for p in s[&quot;places&quot;]}]</span>
+<span class="del">-    warning = (</span>
+<span class="del">-        &#x27;&lt;div class=&quot;warn&quot;&gt;&lt;b&gt;注意&lt;/b&gt;: 次の説明は、どの変更箇所にも対応していません。&#x27;</span>
+<span class="del">-        f&quot;説明と実際の変更が食い違っている可能性があります: {esc(&#x27;、&#x27;.join(stray))}&lt;/div&gt;&quot;</span>
+<span class="del">-        if stray</span>
+<span class="add">+    changes = (</span>
+<span class="add">+        f&quot;&quot;&quot;&lt;h2&gt;変更箇所ごとの説明と差分&lt;/h2&gt;</span>
+<span class="add">+&lt;p class=&quot;meta&quot;&gt;差分は hook が、現在のファイルと編集の内容から計算したものです。</span>
+<span class="add">+説明・理由・根拠は Claude が記録したものです。&lt;/p&gt;</span>
+<span class="add">+{body}&quot;&quot;&quot;</span>
+<span class="add">+        if sections</span>
+<span class="">         else &quot;&quot;</span>
+<span class="">     )</span>
+<span class="del">-    path.write_text(</span>
+<span class="del">-        f&quot;&quot;&quot;&lt;!DOCTYPE html&gt;</span>
+<span class="add">+    rows = &quot;\n&quot;.join(f&quot;&lt;tr&gt;&lt;th&gt;{th}&lt;/th&gt;&lt;td&gt;{td}&lt;/td&gt;&lt;/tr&gt;&quot; for th, td in m[&quot;rows&quot;])</span>
+<span class="add">+    record = &quot;\n&quot;.join(f&quot;&lt;tr&gt;&lt;th&gt;{th}&lt;/th&gt;&lt;td&gt;{td}&lt;/td&gt;&lt;/tr&gt;&quot; for th, td in m[&quot;record&quot;])</span>
+<span class="add">+    return f&quot;&quot;&quot;&lt;!DOCTYPE html&gt;</span>
+<span class=""> &lt;html lang=&quot;ja&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;</span>
+<span class="del">-&lt;title&gt;保護されたファイルの変更: {html.escape(m[&quot;target&quot;])}&lt;/title&gt;</span>
+<span class="add">+&lt;title&gt;{html.escape(m[&quot;heading&quot;])}&lt;/title&gt;</span>
+<span class=""> &lt;style&gt;</span>
+<span class=""> body {{ font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;</span>
+<span class="">        line-height: 1.7; color: #222; }}</span>
+<span class=""> h2 {{ border-bottom: 1px solid #ccc; margin-top: 2.5rem; }}</span>
+<span class=""> section {{ margin-top: 1.5rem; }}</span>
+<span class="add">+table {{ border-collapse: collapse; }}</span>
+<span class="add">+th, td {{ text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }}</span>
+<span class=""> .box {{ background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }}</span>
+<span class="del">-.box th {{ text-align: left; padding-right: 1.5rem; vertical-align: top; white-space: nowrap; }}</span>
+<span class="del">-.warn {{ background: #fff4e0; border: 1px solid #f0c36d; padding: .6rem 1rem; margin: 1rem 0; }}</span>
+<span class="add">+.ac {{ background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }}</span>
+<span class="add">+.list td, .list th {{ border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }}</span>
+<span class=""> .meta {{ color: #666; font-size: .9rem; }}</span>
+<span class=""> .what {{ margin-left: .5rem; }}</span>
+<span class=""> pre {{ background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;</span></pre></details>
+</section>
+<section id="s5">
+<h3>5. write_document、page</h3>
+<p class="meta">追加 7 行・削除 19 行（変更後の行 325-356）</p>
+<div class="what"><p><b>write_document</b>: 削除。文書の組み立ては page に移す。</p><p><b>page</b>: 新設。1 つの HTML 文書を組み立てる。冒頭に概要、対象の AC の基準、子の AC の一覧（総括文書のとき）、箇所が 2 つ以上なら目次、その後に理由と根拠、箇所ごとの説明と差分、記録を置く。</p></div>
+<details open><summary>差分（52 行）</summary>
+<pre><span class="hunk">@@ -232,44 +325,32 @@</span>
+<span class=""> .add {{ background: #e3f6e3; }} .del {{ background: #fbe4e4; }} .hunk {{ color: #6a5acd; }}</span>
+<span class=""> summary {{ cursor: pointer; color: #345; }}</span>
+<span class=""> &lt;/style&gt;&lt;/head&gt;&lt;body&gt;</span>
+<span class="del">-&lt;h1&gt;保護されたファイルの変更&lt;/h1&gt;</span>
+<span class="add">+&lt;h1&gt;{html.escape(m[&quot;heading&quot;])}&lt;/h1&gt;</span>
+<span class=""> </span>
+<span class=""> &lt;div class=&quot;box&quot;&gt;</span>
+<span class=""> &lt;h2 style=&quot;border: none; margin-top: .5rem&quot;&gt;概要&lt;/h2&gt;</span>
+<span class=""> &lt;p&gt;{esc(m[&quot;summary&quot;])}&lt;/p&gt;</span>
+<span class=""> &lt;table&gt;</span>
+<span class="del">-&lt;tr&gt;&lt;th&gt;対象のファイル&lt;/th&gt;&lt;td&gt;&lt;code&gt;{html.escape(m[&quot;target&quot;])}&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;</span>
+<span class="del">-&lt;tr&gt;&lt;th&gt;変更の規模&lt;/th&gt;&lt;td&gt;追加 {m[&quot;added&quot;]} 行・削除 {m[&quot;removed&quot;]} 行、</span>
+<span class="del">-変更箇所 {len(sections)} か所&lt;/td&gt;&lt;/tr&gt;</span>
+<span class="del">-&lt;tr&gt;&lt;th&gt;理由&lt;/th&gt;&lt;td&gt;{esc(m[&quot;reason&quot;])}&lt;/td&gt;&lt;/tr&gt;</span>
+<span class="add">+{rows}</span>
+<span class=""> &lt;/table&gt;</span>
+<span class=""> &lt;/div&gt;</span>
+<span class="del">-{warning}</span>
+<span class="del">-&lt;h2&gt;目次&lt;/h2&gt;</span>
+<span class="del">-&lt;ol&gt;</span>
+<span class="add">+{m[&quot;box&quot;]}</span>
+<span class="add">+{m[&quot;children&quot;]}</span>
+<span class=""> {toc}</span>
+<span class="del">-&lt;/ol&gt;</span>
+<span class=""> </span>
+<span class=""> &lt;h2&gt;理由と根拠&lt;/h2&gt;</span>
+<span class=""> &lt;h3&gt;理由&lt;/h3&gt;&lt;p&gt;{esc(m[&quot;reason&quot;])}&lt;/p&gt;</span>
+<span class=""> &lt;h3&gt;根拠&lt;/h3&gt;&lt;p&gt;{esc(m[&quot;evidence&quot;])}&lt;/p&gt;</span>
+<span class=""> </span>
+<span class="del">-&lt;h2&gt;変更箇所ごとの説明と差分&lt;/h2&gt;</span>
+<span class="del">-&lt;p class=&quot;meta&quot;&gt;差分は hook が、現在のファイルと編集の内容から計算したものです。</span>
+<span class="del">-説明・理由・根拠は Claude が記録したものです。&lt;/p&gt;</span>
+<span class="del">-{body}</span>
+<span class="add">+{changes}</span>
+<span class=""> </span>
+<span class=""> &lt;h2&gt;記録&lt;/h2&gt;</span>
+<span class=""> &lt;table class=&quot;meta&quot;&gt;</span>
+<span class="del">-&lt;tr&gt;&lt;th&gt;作成日時（UTC）&lt;/th&gt;&lt;td&gt;{html.escape(m[&quot;created&quot;])}&lt;/td&gt;&lt;/tr&gt;</span>
+<span class="del">-&lt;tr&gt;&lt;th&gt;変更の依頼&lt;/th&gt;&lt;td&gt;&lt;code&gt;{LOG}&lt;/code&gt; の {m[&quot;request_line&quot;]} 行目&lt;/td&gt;&lt;/tr&gt;</span>
+<span class="del">-&lt;tr&gt;&lt;th&gt;変更後の内容の SHA-256&lt;/th&gt;&lt;td&gt;&lt;code&gt;{m[&quot;sha256&quot;]}&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;</span>
+<span class="add">+{record}</span>
+<span class=""> &lt;tr&gt;&lt;th&gt;作成者&lt;/th&gt;&lt;td&gt;&lt;code&gt;.claude/hooks/guard-protected.py&lt;/code&gt;（承認を求める前に作成）&lt;/td&gt;&lt;/tr&gt;</span>
+<span class=""> &lt;/table&gt;</span>
+<span class=""> &lt;/body&gt;&lt;/html&gt;</span>
+<span class="del">-&quot;&quot;&quot;,</span>
+<span class="del">-        encoding=&quot;utf-8&quot;,</span>
+<span class="del">-    )</span>
+<span class="add">+&quot;&quot;&quot;</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> # --- main ------------------------------------------------------------------------------------</span></pre></details>
+</section>
+<section id="s6">
+<h3>6. main</h3>
+<p class="meta">追加 213 行・削除 33 行（変更後の行 368-413, 430-482, 494-642, 651-663）</p>
+<div class="what"><p>受け入れ基準とテストの編集では、依頼の scope（対象の AC）を必須にし、すべての変更箇所がその AC か子の AC に属することを確かめ、違えば拒否する。文書は AC ごとに作り、子の AC があれば子ごとの文書と総括文書を作る。記録に scope と子の文書のパスを加え、承認画面に対象の AC と文書のパスを表示する。</p></div>
+<details><summary>差分（298 行）</summary>
+<pre><span class="hunk">@@ -287,27 +368,46 @@</span>
+<span class="">         return  # outside the project: not ours to judge</span>
+<span class="">     if not any(target == p or target.startswith(p) for p in PROTECTED):</span>
+<span class="">         return</span>
+<span class="add">+    kind = (</span>
+<span class="add">+        &quot;criteria&quot;</span>
+<span class="add">+        if target == CRITERIA</span>
+<span class="add">+        else &quot;tests&quot;</span>
+<span class="add">+        if target.startswith(TESTS) and target.endswith(&quot;.py&quot;)</span>
+<span class="add">+        else &quot;other&quot;</span>
+<span class="add">+    )</span>
+<span class=""> </span>
+<span class="del">-    template = json.dumps(</span>
+<span class="del">-        {</span>
+<span class="del">-            &quot;kind&quot;: &quot;request&quot;,</span>
+<span class="del">-            &quot;created&quot;: &quot;&lt;UTC, ISO 8601, e.g. 2026-12-22T09:00:00Z&gt;&quot;,</span>
+<span class="del">-            &quot;target&quot;: target,</span>
+<span class="del">-            &quot;reason&quot;: &quot;&lt;why this change is needed&gt;&quot;,</span>
+<span class="del">-            &quot;evidence&quot;: &quot;&lt;what you ran or saw that shows it&gt;&quot;,</span>
+<span class="del">-            &quot;summary&quot;: &quot;&lt;what the change does as a whole, in 1-3 sentences&gt;&quot;,</span>
+<span class="del">-            &quot;changes&quot;: [{&quot;where&quot;: &quot;&lt;place name&gt;&quot;, &quot;what&quot;: &quot;&lt;what changes there and why&gt;&quot;}],</span>
+<span class="del">-        },</span>
+<span class="del">-        ensure_ascii=False,</span>
+<span class="del">-    )</span>
+<span class="add">+    template: dict = {</span>
+<span class="add">+        &quot;kind&quot;: &quot;request&quot;,</span>
+<span class="add">+        &quot;created&quot;: &quot;&lt;UTC, ISO 8601, e.g. 2026-12-22T09:00:00Z&gt;&quot;,</span>
+<span class="add">+        &quot;target&quot;: target,</span>
+<span class="add">+    }</span>
+<span class="add">+    if kind != &quot;other&quot;:</span>
+<span class="add">+        template[&quot;scope&quot;] = &quot;&lt;one AC id such as AC-4, or &quot; + (</span>
+<span class="add">+            &#x27;&quot;header&quot; for the part before the first AC&gt;&#x27;</span>
+<span class="add">+            if kind == &quot;criteria&quot;</span>
+<span class="add">+            else &#x27;&quot;common&quot; for fixtures and helpers that belong to no AC&gt;&#x27;</span>
+<span class="add">+        )</span>
+<span class="add">+    template |= {</span>
+<span class="add">+        &quot;reason&quot;: &quot;&lt;why this change is needed&gt;&quot;,</span>
+<span class="add">+        &quot;evidence&quot;: &quot;&lt;what you ran or saw that shows it&gt;&quot;,</span>
+<span class="add">+        &quot;summary&quot;: &quot;&lt;what the change does as a whole, in 1-3 sentences&gt;&quot;,</span>
+<span class="add">+        &quot;changes&quot;: [{&quot;where&quot;: &quot;&lt;place name&gt;&quot;, &quot;what&quot;: &quot;&lt;what changes there and why&gt;&quot;}],</span>
+<span class="add">+    }</span>
+<span class="">     howto = (</span>
+<span class="">         f&quot;{target} is protected: a human approves every change and must see why. &quot;</span>
+<span class="del">-        f&quot;Append one JSON line to {LOG} like {template}, then retry the edit. &quot;</span>
+<span class="add">+        f&quot;Append one JSON line to {LOG} like &quot;</span>
+<span class="add">+        f&quot;{json.dumps(template, ensure_ascii=False)}, then retry the edit. &quot;</span>
+<span class="">         &quot;Write the text in Japanese, for a reader who has not followed this conversation. &quot;</span>
+<span class="">         &quot;&#x27;changes&#x27; is needed when the change touches more than one place; a place is a &quot;</span>
+<span class="">         &#x27;top-level function or class (Python), the nearest &quot;id&quot; (JSON) or a function (shell). &#x27;</span>
+<span class="">         &quot;Each edit needs its own request.&quot;</span>
+<span class="">     )</span>
+<span class="add">+    if kind != &quot;other&quot;:</span>
+<span class="add">+        howto += (</span>
+<span class="add">+            &quot; An edit of the acceptance criteria or tests may change one AC only, with its child &quot;</span>
+<span class="add">+            &quot;ACs (AC-5.1 is a child of AC-5): change unrelated ACs in separate edits. If one AC&#x27;s &quot;</span>
+<span class="add">+            &quot;change is large, split the AC into child ACs.&quot;</span>
+<span class="add">+        )</span>
+<span class="">     entries = read_log(root)</span>
+<span class="">     found = open_request(entries, target)</span>
+<span class="">     if found is None:</span>
+<span class="hunk">@@ -330,7 +430,53 @@</span>
+<span class="">     except (KeyError, TypeError, ValueError) as error:</span>
+<span class="">         decide(&quot;deny&quot;, f&quot;Could not compute the change to {target} ({error}); the edit is refused.&quot;)</span>
+<span class="">     sections = split_by_place(target, old.splitlines(), new.splitlines())</span>
+<span class="del">-    places = list(dict.fromkeys(p for s in sections for p in s[&quot;places&quot;]))</span>
+<span class="add">+    places = [s[&quot;title&quot;] for s in sections]</span>
+<span class="add">+</span>
+<span class="add">+    # --- which AC each place belongs to ---</span>
+<span class="add">+    scope = &quot;&quot;</span>
+<span class="add">+    unit_of: dict[str, str] = {}</span>
+<span class="add">+    shared_with: dict[str, list[str]] = {}</span>
+<span class="add">+    criteria_now: dict[str, dict] = {}</span>
+<span class="add">+    criteria_before: dict[str, dict] = {}</span>
+<span class="add">+    if kind != &quot;other&quot;:</span>
+<span class="add">+        scope = str(entry.get(&quot;scope&quot;) or &quot;&quot;).strip()</span>
+<span class="add">+        scope = scope if scope in (HEADER, COMMON) else family(scope)</span>
+<span class="add">+        if not scope:</span>
+<span class="add">+            decide(&quot;deny&quot;, f&quot;The change request for {target} has no &#x27;scope&#x27;. {howto}&quot;)</span>
+<span class="add">+        try:</span>
+<span class="add">+            if kind == &quot;criteria&quot;:</span>
+<span class="add">+                criteria_now = load_criteria(new)</span>
+<span class="add">+                criteria_before = load_criteria(old) if old.strip() else {}</span>
+<span class="add">+            else:</span>
+<span class="add">+                criteria_now = load_criteria((root / CRITERIA).read_text(encoding=&quot;utf-8&quot;))</span>
+<span class="add">+        except (OSError, ValueError, AttributeError) as error:</span>
+<span class="add">+            decide(</span>
+<span class="add">+                &quot;deny&quot;,</span>
+<span class="add">+                f&quot;Could not read the acceptance criteria ({CRITERIA}) after this edit ({error}). &quot;</span>
+<span class="add">+                &quot;The criteria file must exist and stay valid JSON.&quot;,</span>
+<span class="add">+            )</span>
+<span class="add">+        for place in places:</span>
+<span class="add">+            pairs = owners(kind, place, criteria_now or criteria_before)</span>
+<span class="add">+            if not pairs:</span>
+<span class="add">+                decide(</span>
+<span class="add">+                    &quot;deny&quot;,</span>
+<span class="add">+                    f&quot;The test function {place} is not listed in the &#x27;tests&#x27; of any AC in &quot;</span>
+<span class="add">+                    f&quot;{CRITERIA}. Every acceptance test checks an approved AC: add it to the AC&#x27;s &quot;</span>
+<span class="add">+                    &quot;&#x27;tests&#x27; first (that is an edit of the criteria, approved on its own).&quot;,</span>
+<span class="add">+                )</span>
+<span class="add">+            mine = [unit for fam, unit in pairs if fam == scope]</span>
+<span class="add">+            if not mine:</span>
+<span class="add">+                found_in = sorted({fam for fam, _ in pairs})</span>
+<span class="add">+                decide(</span>
+<span class="add">+                    &quot;deny&quot;,</span>
+<span class="add">+                    f&quot;This edit&#x27;s scope is {scope}, but {place} belongs to &quot;</span>
+<span class="add">+                    f&quot;{&#x27;, &#x27;.join(found_in)}. An edit may change one AC only, with its child ACs; &quot;</span>
+<span class="add">+                    f&quot;change {place} in a separate edit with its own request. {howto}&quot;,</span>
+<span class="add">+                )</span>
+<span class="add">+            unit_of[place] = mine[0]</span>
+<span class="add">+            others = [unit for fam, unit in pairs if fam != scope]</span>
+<span class="add">+            if others:</span>
+<span class="add">+                shared_with[place] = others</span>
+<span class=""> </span>
+<span class="">     notes: dict[str, str] = {}</span>
+<span class="">     for change in entry.get(&quot;changes&quot;) or []:</span>
+<span class="hunk">@@ -348,35 +494,149 @@</span>
+<span class="">             f&quot;as &#x27;where&#x27;. {howto}&quot;,</span>
+<span class="">         )</span>
+<span class=""> </span>
+<span class="add">+    # --- the documents ---</span>
+<span class="">     added = sum(s[&quot;added&quot;] for s in sections)</span>
+<span class="">     removed = sum(s[&quot;removed&quot;] for s in sections)</span>
+<span class="">     sha = hashlib.sha256(new.encode(&quot;utf-8&quot;)).hexdigest()</span>
+<span class="">     now = datetime.datetime.now(datetime.UTC).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;)</span>
+<span class="add">+    stamp = now.replace(&quot;:&quot;, &quot;&quot;).replace(&quot;-&quot;, &quot;&quot;)</span>
+<span class="">     slug = re.sub(r&quot;[^A-Za-z0-9]+&quot;, &quot;-&quot;, target).strip(&quot;-&quot;)</span>
+<span class="del">-    doc = f&quot;{DOC_DIR}/{now.replace(&#x27;:&#x27;, &#x27;&#x27;).replace(&#x27;-&#x27;, &#x27;&#x27;)}-{slug}-{sha[:8]}.html&quot;</span>
+<span class="del">-    (root / DOC_DIR).mkdir(parents=True, exist_ok=True)</span>
+<span class="del">-    write_document(</span>
+<span class="del">-        root / doc,</span>
+<span class="del">-        {</span>
+<span class="del">-            &quot;target&quot;: target,</span>
+<span class="del">-            &quot;created&quot;: now,</span>
+<span class="del">-            &quot;added&quot;: added,</span>
+<span class="del">-            &quot;removed&quot;: removed,</span>
+<span class="del">-            &quot;sections&quot;: sections,</span>
+<span class="add">+</span>
+<span class="add">+    def doc_path(unit: str = &quot;&quot;) -&gt; str:</span>
+<span class="add">+        part = re.sub(r&quot;[^A-Za-z0-9.]+&quot;, &quot;-&quot;, unit).strip(&quot;-&quot;)</span>
+<span class="add">+        return f&quot;{DOC_DIR}/{stamp}-{slug}{&#x27;-&#x27; + part if part else &#x27;&#x27;}-{sha[:8]}.html&quot;</span>
+<span class="add">+</span>
+<span class="add">+    def criterion(ac_id: str) -&gt; dict | None:</span>
+<span class="add">+        return criteria_now.get(ac_id) or criteria_before.get(ac_id)</span>
+<span class="add">+</span>
+<span class="add">+    def ac_name(ac_id: str) -&gt; str:</span>
+<span class="add">+        c = criterion(ac_id)</span>
+<span class="add">+        return f&quot;{ac_id} {c.get(&#x27;title&#x27;, &#x27;&#x27;)}&quot;.strip() if c else ac_id</span>
+<span class="add">+</span>
+<span class="add">+    what = {&quot;criteria&quot;: &quot;受け入れ基準の変更&quot;, &quot;tests&quot;: &quot;受け入れテストの変更&quot;}.get(</span>
+<span class="add">+        kind, &quot;保護されたファイルの変更&quot;</span>
+<span class="add">+    )</span>
+<span class="add">+    record = [</span>
+<span class="add">+        (&quot;作成日時（UTC）&quot;, html.escape(now)),</span>
+<span class="add">+        (&quot;変更の依頼&quot;, f&quot;&lt;code&gt;{LOG}&lt;/code&gt; の {line} 行目&quot;),</span>
+<span class="add">+        (&quot;変更後のファイル全体の SHA-256&quot;, f&quot;&lt;code&gt;{sha}&lt;/code&gt;&quot;),</span>
+<span class="add">+    ]</span>
+<span class="add">+</span>
+<span class="add">+    def extras_for(subset: list[dict]) -&gt; dict[str, str]:</span>
+<span class="add">+        out = {}</span>
+<span class="add">+        for s in subset:</span>
+<span class="add">+            if s[&quot;title&quot;] in shared_with:</span>
+<span class="add">+                others = &quot;、&quot;.join(ac_name(u) for u in shared_with[s[&quot;title&quot;]])</span>
+<span class="add">+                out[s[&quot;title&quot;]] = (</span>
+<span class="add">+                    f&#x27;&lt;p class=&quot;meta&quot;&gt;この関数は、{html.escape(others)} の確認も兼ねています。&#x27;</span>
+<span class="add">+                    &quot;この変更は、それらの AC にも影響します。&lt;/p&gt;&quot;</span>
+<span class="add">+                )</span>
+<span class="add">+        return out</span>
+<span class="add">+</span>
+<span class="add">+    def base(heading: str, subset: list[dict], text: str, box: str, children: str = &quot;&quot;) -&gt; dict:</span>
+<span class="add">+        a = sum(s[&quot;added&quot;] for s in subset)</span>
+<span class="add">+        r = sum(s[&quot;removed&quot;] for s in subset)</span>
+<span class="add">+        rows = [</span>
+<span class="add">+            (&quot;対象のファイル&quot;, f&quot;&lt;code&gt;{html.escape(target)}&lt;/code&gt;&quot;),</span>
+<span class="add">+            (&quot;変更の規模&quot;, f&quot;追加 {a} 行・削除 {r} 行、変更箇所 {len(subset)} か所&quot;),</span>
+<span class="add">+            (&quot;理由&quot;, esc(reason)),</span>
+<span class="add">+        ]</span>
+<span class="add">+        return {</span>
+<span class="add">+            &quot;heading&quot;: heading,</span>
+<span class="add">+            &quot;summary&quot;: text,</span>
+<span class="add">+            &quot;rows&quot;: rows,</span>
+<span class="add">+            &quot;box&quot;: box,</span>
+<span class="add">+            &quot;children&quot;: children,</span>
+<span class="add">+            &quot;sections&quot;: subset,</span>
+<span class="">             &quot;notes&quot;: notes,</span>
+<span class="del">-            &quot;summary&quot;: summary,</span>
+<span class="add">+            &quot;extras&quot;: extras_for(subset),</span>
+<span class="">             &quot;reason&quot;: reason,</span>
+<span class="">             &quot;evidence&quot;: evidence,</span>
+<span class="del">-            &quot;request_line&quot;: line,</span>
+<span class="del">-            &quot;sha256&quot;: sha,</span>
+<span class="del">-        },</span>
+<span class="del">-    )</span>
+<span class="add">+            &quot;record&quot;: record,</span>
+<span class="add">+        }</span>
+<span class="add">+</span>
+<span class="add">+    docs: dict[str, str] = {}  # path -&gt; html</span>
+<span class="add">+    child_docs: list[str] = []</span>
+<span class="add">+    if kind == &quot;other&quot; or scope in (HEADER, COMMON):</span>
+<span class="add">+        label = SCOPE_LABEL.get(scope, &quot;&quot;)</span>
+<span class="add">+        heading = f&quot;{what}: {target}&quot; + (f&quot;（{label}）&quot; if label else &quot;&quot;)</span>
+<span class="add">+        main_doc = doc_path(scope if label else &quot;&quot;)</span>
+<span class="add">+        docs[main_doc] = page(base(heading, sections, summary, &quot;&quot;))</span>
+<span class="add">+        scope_text = label</span>
+<span class="add">+    else:</span>
+<span class="add">+        children = list(dict.fromkeys(unit_of[p] for p in places if unit_of[p] != scope))</span>
+<span class="add">+        box_label = &quot;変更後の基準&quot; if kind == &quot;criteria&quot; else &quot;このテストが確かめる基準&quot;</span>
+<span class="add">+        own = [s for s in sections if unit_of[s[&quot;title&quot;]] == scope]</span>
+<span class="add">+        main_doc = doc_path(scope + (&quot;-summary&quot; if children else &quot;&quot;))</span>
+<span class="add">+        if children:</span>
+<span class="add">+            rows = []</span>
+<span class="add">+            for child in children:</span>
+<span class="add">+                subset = [s for s in sections if unit_of[s[&quot;title&quot;]] == child]</span>
+<span class="add">+                path = doc_path(child)</span>
+<span class="add">+                child_docs.append(path)</span>
+<span class="add">+                text = &quot; &quot;.join(notes.get(s[&quot;title&quot;], &quot;&quot;) for s in subset)</span>
+<span class="add">+                parent = html.escape(pathlib.Path(main_doc).name)</span>
+<span class="add">+                parent_link = (</span>
+<span class="add">+                    f&#x27;&lt;p class=&quot;meta&quot;&gt;親の AC: &lt;a href=&quot;{parent}&quot;&gt;&#x27;</span>
+<span class="add">+                    f&quot;{html.escape(ac_name(scope))} の総括文書&lt;/a&gt;&lt;/p&gt;&quot;</span>
+<span class="add">+                )</span>
+<span class="add">+                docs[path] = page(</span>
+<span class="add">+                    base(</span>
+<span class="add">+                        f&quot;{what}: {ac_name(child)}&quot;,</span>
+<span class="add">+                        subset,</span>
+<span class="add">+                        text,</span>
+<span class="add">+                        parent_link + ac_box(child, criterion(child), box_label),</span>
+<span class="add">+                    )</span>
+<span class="add">+                )</span>
+<span class="add">+                a = sum(s[&quot;added&quot;] for s in subset)</span>
+<span class="add">+                r = sum(s[&quot;removed&quot;] for s in subset)</span>
+<span class="add">+                rows.append(</span>
+<span class="add">+                    f&#x27;&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;{html.escape(pathlib.Path(path).name)}&quot;&gt;&#x27;</span>
+<span class="add">+                    f&quot;{html.escape(ac_name(child))}&lt;/a&gt;&lt;/td&gt;&lt;td&gt;+{a} / −{r}&lt;/td&gt;&quot;</span>
+<span class="add">+                    f&quot;&lt;td&gt;{esc(text)}&lt;/td&gt;&lt;/tr&gt;&quot;</span>
+<span class="add">+                )</span>
+<span class="add">+            table = (</span>
+<span class="add">+                &quot;&lt;h2&gt;子の AC の変更&lt;/h2&gt;\n&quot;</span>
+<span class="add">+                &quot;&lt;p&gt;子の AC ごとの説明と差分は、それぞれの文書にあります。&lt;/p&gt;&quot;</span>
+<span class="add">+                &#x27;\n&lt;table class=&quot;list&quot;&gt;&lt;tr&gt;&lt;th&gt;子の AC&lt;/th&gt;&lt;th&gt;規模&lt;/th&gt;&lt;th&gt;説明&lt;/th&gt;&lt;/tr&gt;\n&#x27;</span>
+<span class="add">+                + &quot;\n&quot;.join(rows)</span>
+<span class="add">+                + &quot;\n&lt;/table&gt;&quot;</span>
+<span class="add">+            )</span>
+<span class="add">+            m = base(</span>
+<span class="add">+                f&quot;{what}: {ac_name(scope)}（総括）&quot;,</span>
+<span class="add">+                own,</span>
+<span class="add">+                summary,</span>
+<span class="add">+                ac_box(scope, criterion(scope), box_label),</span>
+<span class="add">+                table,</span>
+<span class="add">+            )</span>
+<span class="add">+            m[&quot;rows&quot;][1] = (</span>
+<span class="add">+                &quot;変更の規模&quot;,</span>
+<span class="add">+                f&quot;追加 {added} 行・削除 {removed} 行（この AC {len(own)} か所、&quot;</span>
+<span class="add">+                f&quot;子の AC {len(children)} 件）&quot;,</span>
+<span class="add">+            )</span>
+<span class="add">+            docs[main_doc] = page(m)</span>
+<span class="add">+        else:</span>
+<span class="add">+            docs[main_doc] = page(</span>
+<span class="add">+                base(</span>
+<span class="add">+                    f&quot;{what}: {ac_name(scope)}&quot;,</span>
+<span class="add">+                    sections,</span>
+<span class="add">+                    summary,</span>
+<span class="add">+                    ac_box(scope, criterion(scope), box_label),</span>
+<span class="add">+                )</span>
+<span class="add">+            )</span>
+<span class="add">+        scope_text = ac_name(scope)</span>
+<span class="add">+</span>
+<span class="add">+    (root / DOC_DIR).mkdir(parents=True, exist_ok=True)</span>
+<span class="add">+    for path, text in docs.items():</span>
+<span class="add">+        (root / path).write_text(text, encoding=&quot;utf-8&quot;)</span>
+<span class="">     review = {</span>
+<span class="">         &quot;kind&quot;: &quot;review&quot;,</span>
+<span class="">         &quot;created&quot;: now,</span>
+<span class="">         &quot;target&quot;: target,</span>
+<span class="">         &quot;request_line&quot;: line,</span>
+<span class="del">-        &quot;document&quot;: doc,</span>
+<span class="add">+        &quot;scope&quot;: scope or None,</span>
+<span class="add">+        &quot;document&quot;: main_doc,</span>
+<span class="add">+        &quot;child_documents&quot;: child_docs,</span>
+<span class="">         &quot;new_content_sha256&quot;: sha,</span>
+<span class="">         &quot;added_lines&quot;: added,</span>
+<span class="">         &quot;removed_lines&quot;: removed,</span>
+<span class="hunk">@@ -391,12 +651,13 @@</span>
+<span class="">     shown = &quot;、&quot;.join(places[:5]) + (f&quot; ほか {len(places) - 5} か所&quot; if len(places) &gt; 5 else &quot;&quot;)</span>
+<span class="">     decide(</span>
+<span class="">         &quot;ask&quot;,</span>
+<span class="del">-        f&quot;保護されたファイル {target} の変更\n&quot;</span>
+<span class="add">+        f&quot;{what}: {target}&quot; + (f&quot;（対象: {scope_text}）&quot; if scope_text else &quot;&quot;) + &quot;\n&quot;</span>
+<span class="">         f&quot;概要: {clip(summary)}\n&quot;</span>
+<span class="">         f&quot;理由: {clip(reason)}\n&quot;</span>
+<span class="">         f&quot;規模: 追加 {added} 行・削除 {removed} 行、変更箇所 {len(places)} か所（{shown}）\n&quot;</span>
+<span class="del">-        f&quot;差分全体と説明: {doc}\n&quot;</span>
+<span class="del">-        f&quot;（{LOG} の {line} 行目の依頼。記録済み）&quot;,</span>
+<span class="add">+        f&quot;文書: {main_doc}&quot;</span>
+<span class="add">+        + (f&quot;\n子の AC の文書: {len(child_docs)} 件（総括文書から開けます）&quot; if child_docs else &quot;&quot;)</span>
+<span class="add">+        + f&quot;\n（{LOG} の {line} 行目の依頼。記録済み）&quot;,</span>
+<span class="">     )</span>
+<span class=""> </span>
+<span class=""> </span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-22T19:50:36Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 7 行目</td></tr>
+<tr><th>変更後の内容の SHA-256</th><td><code>54b5d80defa2d69d3dab6150266d5e47ef564bd472e191ab8a456d7b8120ebc1</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>受け入れテストの変更: tests/acceptance/test_demo_acceptance.py（共通部分（どの AC にも対応しない関数や設定））</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>受け入れテストの変更: tests/acceptance/test_demo_acceptance.py（共通部分（どの AC にも対応しない関数や設定））</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>患者 ONE_KIND を加える。1 月は診断だけ（窓の前）、3 月の入院は 4 月に始まる処方をもつ（月をまたぐ入院）、9 月は診断だけ、11 月は処方だけ、翌年 2 月は両方（3 月から 11 か月後、1 月からは 13 か月後）。入院を作る関数が入院の番号を返すようにし、含まれる患者の数の期待値を 1 人増やす。テストの判定は変えない。</p>
+<table>
+<tr><th>タスク</th><td>受け入れテストのダミーデータに、診断だけの月・処方だけの月・月をまたぐ入院をもつ患者を加える</td></tr>
+<tr><th>対象のファイル</th><td><code>tests/acceptance/test_demo_acceptance.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 15 行・削除 2 行、変更箇所 2 か所</td></tr>
+<tr><th>理由</th><td>AC-6（窓は両方が最初にそろった月から始まる）と AC-7（どの月も両方をもつ）を確かめるには、片方だけの月をもつ患者がダミーデータに要る。今のダミーデータの患者は、どの月にも両方があるか、除外される患者だけで、片方だけの月の扱いが試されない。</td></tr>
+<tr><th>受け入れテストの結果</th><td>成功 6</td></tr>
+</table>
+</div>
+
+
+<h2>受け入れテストの実行結果</h2>
+<p class="meta">変更後のテストを、承認を求める前に hook が実行した結果です（2026-12-27 08:06 UTC、2 秒）。実装は現在の <code>src/</code>、データはテストが作るダミーデータです（実データは読ませていません）。失敗したテストも拒否せずに、結果をそのまま示しています。</p>
+<table class="list"><tr><th>テスト関数</th><th>確かめる AC</th><th>結果</th></tr>
+<tr><td><code>test_patients_are_in_exactly_one_split</code></td><td>AC-1</td><td><b>成功</b></td></tr>
+<tr><td><code>test_every_token_has_five_subtokens_and_pad_only_at_the_end</code></td><td>AC-2</td><td><b>成功</b></td></tr>
+<tr><td><code>test_diagnosis_levels_are_chapter_block_then_icd_prefixes</code></td><td>AC-3、AC-4</td><td><b>成功</b></td></tr>
+<tr><td><code>test_window_limits_and_inclusion_rules</code></td><td>AC-6、AC-7</td><td><b>成功</b></td></tr>
+<tr><td><code>test_nothing_is_dropped_silently</code></td><td>AC-8</td><td><b>成功</b></td></tr>
+<tr><td><code>test_summary_is_aggregate_only_and_apart_from_patient_data</code></td><td>AC-9</td><td><b>成功</b></td></tr>
+</table>
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）</a> <span class="meta">+3 / −1</span></li>
+<li><a href="#s2">dummy_tables</a> <span class="meta">+12 / −1</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>AC-6（窓は両方が最初にそろった月から始まる）と AC-7（どの月も両方をもつ）を確かめるには、片方だけの月をもつ患者がダミーデータに要る。今のダミーデータの患者は、どの月にも両方があるか、除外される患者だけで、片方だけの月の扱いが試されない。</p>
+<h3>根拠</h3><p>AC-6 と AC-7 は 2026-12-27 に人の承認で変更済み（依頼 32・35 行目）。今の dummy_tables() の患者は、入院ごとに診断と処方を同じ日時で作るため、片方だけの月をもつ患者がいない。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 3 行・削除 1 行（変更後の行 92-99, 102-108）</p>
+<div class="what"><p>患者 ID の定数 ONE_KIND を加え、含まれる患者の数の期待値 EXPECTED_INCLUDED を 2 人分から 3 人分（ONE_KIND を加える）にする。</p></div>
+<details open><summary>差分（18 行）</summary>
+<pre><span class="hunk">@@ -92,6 +92,8 @@</span>
+<span class=""> # Patient ids have 8 digits like MIMIC-IV&#x27;s, so that they cannot turn up in the summary by chance.</span>
+<span class=""> REGULAR = [91000001 + i for i in range(20)]</span>
+<span class=""> LONG, BUSY = 91000101, 91000102  # an event 14 months after the first; a month over the limits</span>
+<span class="add">+# months holding only a diagnosis or only a prescription, before and inside the window</span>
+<span class="add">+ONE_KIND = 91000103</span>
+<span class=""> NO_RX, NO_DX, RX_TOO_LATE = 91000201, 91000202, 91000203</span>
+<span class=""> NO_SEX, NO_AGE, NO_PATIENT_ROW, ONLY_DROPPED_DX = 91000204, 91000205, 91000206, 91000207</span>
+<span class=""> EXPECTED_EXCLUSIONS = {</span>
+<span class="hunk">@@ -100,7 +102,7 @@</span>
+<span class="">     &quot;excluded_no_sex_or_age&quot;: 2,  # NO_SEX, NO_AGE</span>
+<span class="">     &quot;excluded_no_patient_row&quot;: 1,  # NO_PATIENT_ROW</span>
+<span class=""> }</span>
+<span class="del">-EXPECTED_INCLUDED = len(REGULAR) + 2  # REGULAR, LONG, BUSY</span>
+<span class="add">+EXPECTED_INCLUDED = len(REGULAR) + 3  # REGULAR, LONG, BUSY, ONE_KIND</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> class DummyRxNav:</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. dummy_tables</h3>
+<p class="meta">追加 12 行・削除 1 行（変更後の行 120-133, 143-158）</p>
+<div class="what"><p>入院を作る関数 admit が入院の番号を返すようにし（月をまたぐ処方をその入院に付けるため）、ONE_KIND の入院と処方を加える。1 月は診断だけ、3 月の入院は 4 月に始まる処方をもつ、9 月は診断だけ、11 月は処方だけ、翌年 2 月は両方。</p></div>
+<details open><summary>差分（33 行）</summary>
+<pre><span class="hunk">@@ -118,13 +120,14 @@</span>
+<span class="">     patients, admissions, diagnoses, prescriptions = [], [], [], []</span>
+<span class="">     next_hadm = iter(range(5000, 6000))</span>
+<span class=""> </span>
+<span class="del">-    def admit(subject: int, when: str, icd: list[tuple[str, int]], ndcs: list[str]) -&gt; None:</span>
+<span class="add">+    def admit(subject: int, when: str, icd: list[tuple[str, int]], ndcs: list[str]) -&gt; int:</span>
+<span class="">         hadm = next(next_hadm)</span>
+<span class="">         admissions.append((subject, hadm, when))</span>
+<span class="">         for seq, (code, version) in enumerate(icd, start=1):</span>
+<span class="">             diagnoses.append((subject, hadm, seq, code, version))</span>
+<span class="">         for ndc in ndcs:</span>
+<span class="">             prescriptions.append((subject, hadm, when, ndc))</span>
+<span class="add">+        return hadm</span>
+<span class=""> </span>
+<span class="">     every_dx = [(c, 9) for c in ICD9_KEPT + ICD9_DROPPED] + [</span>
+<span class="">         (c, 10) for c in ICD10_KEPT + ICD10_DROPPED</span>
+<span class="hunk">@@ -140,6 +143,16 @@</span>
+<span class="">     admit(LONG, &quot;2150-01-05 10:00:00&quot;, [(&quot;E119&quot;, 10)], [&quot;00000000001&quot;])</span>
+<span class="">     admit(LONG, &quot;2150-12-20 10:00:00&quot;, [(&quot;N189&quot;, 10)], [&quot;00000000002&quot;])  # month 11: inside</span>
+<span class="">     admit(LONG, &quot;2151-03-10 08:00:00&quot;, [(&quot;I10&quot;, 10)], [&quot;00000000003&quot;])  # month 14: outside</span>
+<span class="add">+</span>
+<span class="add">+    patients.append((ONE_KIND, &quot;M&quot;, 45, 2150))</span>
+<span class="add">+    admit(ONE_KIND, &quot;2150-01-10 10:00:00&quot;, [(&quot;E119&quot;, 10)], [])  # diagnosis only, before</span>
+<span class="add">+    stay = admit(ONE_KIND, &quot;2150-03-25 10:00:00&quot;, [(&quot;I10&quot;, 10)], [&quot;00000000001&quot;])</span>
+<span class="add">+    # the stay goes on into April, where a prescription starts: April has no diagnosis of its own</span>
+<span class="add">+    prescriptions.append((ONE_KIND, stay, &quot;2150-04-02 09:00:00&quot;, &quot;00000000002&quot;))</span>
+<span class="add">+    admit(ONE_KIND, &quot;2150-09-10 10:00:00&quot;, [(&quot;N189&quot;, 10)], [])  # diagnosis only, inside</span>
+<span class="add">+    admit(ONE_KIND, &quot;2150-11-10 10:00:00&quot;, [], [&quot;00000000003&quot;])  # prescription only, inside</span>
+<span class="add">+    # 11 months after March (inside), but 13 months after the first diagnosis in January</span>
+<span class="add">+    admit(ONE_KIND, &quot;2151-02-10 10:00:00&quot;, [(&quot;I10&quot;, 10)], [&quot;00000000001&quot;])</span>
+<span class=""> </span>
+<span class="">     patients.append((BUSY, &quot;M&quot;, 60, 2150))</span>
+<span class="">     admit(BUSY, &quot;2150-06-01 10:00:00&quot;, [(c, 10) for c in MANY_DX], MANY_NDC)</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-27T08:06:31Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 39 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>d2acfe6275928666de1053e2a02eb06d4837df17b43aa870806a3d6926a66f99</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

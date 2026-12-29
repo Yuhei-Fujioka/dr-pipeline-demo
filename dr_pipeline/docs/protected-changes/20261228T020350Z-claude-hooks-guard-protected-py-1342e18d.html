@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-protected.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: .claude/hooks/guard-protected.py</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>承認を求める前に、hook が会話の記録を読む。書き込みの直前の出力（間に他のツール呼び出しや人の発言がないもの）に、【承認を求める変更提案】の見出し、依頼のタスク名、詳細レポートのパスがなければ拒否する。記録が読めないときも拒否する。</p>
+<table>
+<tr><th>タスク</th><td>承認を求める変更提案が実際に表示されたかを hook が確かめる修正</td></tr>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-protected.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 79 行・削除 4 行、変更箇所 3 か所</td></tr>
+<tr><th>理由</th><td>保護されたファイルへの書き込みの前に、Agent は【承認を求める変更提案】を表示する決まりだが、2026-12-27 に 8 件中 7 件で表示していなかった（思考の中に書いただけだった）。Agent はそれに気づかず、表示したと人に 2 度誤って報告した。人は概要を見ないまま承認していた。Agent の注意だけでは防げないため、hook で確かめる。</td></tr>
+</table>
+</div>
+
+
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）</a> <span class="meta">+7 / −4</span></li>
+<li><a href="#s2">shown_before</a> <span class="meta">+47 / −0</span></li>
+<li><a href="#s3">main</a> <span class="meta">+25 / −0</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>保護されたファイルへの書き込みの前に、Agent は【承認を求める変更提案】を表示する決まりだが、2026-12-27 に 8 件中 7 件で表示していなかった（思考の中に書いただけだった）。Agent はそれに気づかず、表示したと人に 2 度誤って報告した。人は概要を見ないまま承認していた。Agent の注意だけでは防げないため、hook で確かめる。</p>
+<h3>根拠</h3><p>会話の記録（transcript）で、2026-12-27 の保護されたファイルへの 8 件の書き込みを調べた。直前の出力に提案文があったのは 07:50 の 1 件だけだった（docs/human-intervention-log.md に記録済み）。修正した hook の判定をこの記録で再生すると、同じ 7 件を「提案文なし」と判定した。作り物の記録 8 通り（提案文あり、思考の中だけ、間に別のツール呼び出し、前の返答にだけある、文書のパスがない、記録が読めない など）でも、期待どおりに許可・拒否した。書き込みの直前の文がツール呼び出しより先に記録に入ることは、2026-12-28 に実際の記録で確かめた。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 7 行・削除 4 行（変更後の行 10-18, 38-46, 71-77）</p>
+<div class="what"><p>説明文に、書き込みの時点で提案文が表示されたかを確かめることを書き足す。見出しの文字列を定数 PROPOSAL_MARK にする。</p></div>
+<details open><summary>差分（32 行）</summary>
+<pre><span class="hunk">@@ -10,8 +10,9 @@</span>
+<span class=""> The preview does steps 1-7 below and prints the proposal (task name, summary, test results and</span>
+<span class=""> the detailed report&#x27;s path). Claude shows that text to the human right before the edit, because</span>
+<span class=""> what a hook returns is not reliably shown before the permission prompt. When the edit is then</span>
+<span class="del">-made, the hook checks that a preview of exactly this content exists (by SHA-256), records that,</span>
+<span class="del">-and asks the human (step 8); otherwise it refuses the edit.</span>
+<span class="add">+made, the hook checks that a preview of exactly this content exists (by SHA-256) and that the</span>
+<span class="add">+proposal was really shown (see shown_before), records that, and asks the human (step 8);</span>
+<span class="add">+otherwise it refuses the edit.</span>
+<span class=""> </span>
+<span class=""> The preview:</span>
+<span class=""> </span>
+<span class="hunk">@@ -37,8 +38,9 @@</span>
+<span class="">    section per place. Unrelated ACs never share a document. The test results go in them too;</span>
+<span class=""> 7. appends a preview record with the documents&#x27; paths, the change&#x27;s hash, the test results</span>
+<span class="">    and the proposal text to the request log, and prints the proposal;</span>
+<span class="del">-8. at the edit itself: asks the human with the same proposal text, and appends a record that</span>
+<span class="del">-   marks the request as used: every edit needs its own request.</span>
+<span class="add">+8. at the edit itself: checks that Claude&#x27;s text right before the edit shows the proposal,</span>
+<span class="add">+   asks the human with the same proposal text, and appends a record that marks the request as</span>
+<span class="add">+   used: every edit needs its own request.</span>
+<span class=""> </span>
+<span class=""> Limits: the request is written by Claude, so the reason, evidence and explanations are Claude&#x27;s</span>
+<span class=""> claims; only the diff, its split into places, the AC each place belongs to and the test results</span>
+<span class="hunk">@@ -69,6 +71,7 @@</span>
+<span class=""> TESTS = &quot;tests/acceptance/&quot;</span>
+<span class=""> LOG = &quot;docs/protected-change-requests.jsonl&quot;</span>
+<span class=""> DOC_DIR = &quot;docs/protected-changes&quot;</span>
+<span class="add">+PROPOSAL_MARK = &quot;【承認を求める変更提案】&quot;</span>
+<span class=""> MAX_AGE = datetime.timedelta(hours=1)</span>
+<span class=""> PROMPT_TEXT_LIMIT = 300</span>
+<span class=""> OPEN_DIFF_LINES = 60  # longer diffs start folded in the document</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. shown_before</h3>
+<p class="meta">追加 47 行・削除 0 行（変更後の行 197-249）</p>
+<div class="what"><p>新しい関数。会話の記録を末尾から読み、今のツール呼び出しの直前に Agent が出力した文を返す。思考は含めない。間に別のツール呼び出し、ツールの結果、人の発言があれば空にする。記録が読めなければ None を返す。</p></div>
+<details open><summary>差分（54 行）</summary>
+<pre><span class="hunk">@@ -194,6 +197,53 @@</span>
+<span class="">         return False</span>
+<span class="">     now = datetime.datetime.now(datetime.UTC)</span>
+<span class="">     return now - MAX_AGE &lt;= when &lt;= now + datetime.timedelta(minutes=5)</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class="add">+def shown_before(transcript: object, tool_use_id: object) -&gt; str | None:</span>
+<span class="add">+    &quot;&quot;&quot;Claude&#x27;s text right before the current tool call, read from the session&#x27;s transcript.</span>
+<span class="add">+</span>
+<span class="add">+    Claude has more than once believed it had shown the proposal when it had written it only in</span>
+<span class="add">+    its thinking (2026-12-27), so the text the human saw is checked rather than trusted. The</span>
+<span class="add">+    transcript has one line per content block, and a block is written before the next one starts,</span>
+<span class="add">+    so the text before this tool call is already there when the hook runs (checked 2026-12-28).</span>
+<span class="add">+</span>
+<span class="add">+    Reading back from the end: thinking and non-message lines are skipped, as is the current tool</span>
+<span class="add">+    call itself; the text blocks met before anything else are the answer. Another tool call, a</span>
+<span class="add">+    tool result or a message from the human in between means nothing was shown right before this</span>
+<span class="add">+    call (&quot;&quot;). None means the transcript could not be read.</span>
+<span class="add">+    &quot;&quot;&quot;</span>
+<span class="add">+    try:</span>
+<span class="add">+        lines = pathlib.Path(str(transcript)).read_text(encoding=&quot;utf-8&quot;).splitlines()</span>
+<span class="add">+    except (OSError, ValueError):</span>
+<span class="add">+        return None</span>
+<span class="add">+    texts: list[str] = []</span>
+<span class="add">+    current_seen = False</span>
+<span class="add">+    for line in reversed(lines):</span>
+<span class="add">+        try:</span>
+<span class="add">+            entry = json.loads(line)</span>
+<span class="add">+        except ValueError:</span>
+<span class="add">+            continue</span>
+<span class="add">+        if not isinstance(entry, dict) or entry.get(&quot;type&quot;) not in (&quot;assistant&quot;, &quot;user&quot;):</span>
+<span class="add">+            continue</span>
+<span class="add">+        content = (entry.get(&quot;message&quot;) or {}).get(&quot;content&quot;)</span>
+<span class="add">+        blocks = content if isinstance(content, list) else [{&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: content}]</span>
+<span class="add">+        if entry[&quot;type&quot;] == &quot;user&quot;:</span>
+<span class="add">+            break  # a tool result or the human&#x27;s message</span>
+<span class="add">+        stop = False</span>
+<span class="add">+        for block in reversed(blocks):</span>
+<span class="add">+            kind = block.get(&quot;type&quot;) if isinstance(block, dict) else None</span>
+<span class="add">+            if kind == &quot;tool_use&quot;:</span>
+<span class="add">+                is_current = block.get(&quot;id&quot;) == tool_use_id if tool_use_id else not current_seen</span>
+<span class="add">+                if is_current and not current_seen and not texts:</span>
+<span class="add">+                    current_seen = True</span>
+<span class="add">+                    continue</span>
+<span class="add">+                stop = True</span>
+<span class="add">+                break</span>
+<span class="add">+            if kind == &quot;text&quot; and str(block.get(&quot;text&quot;) or &quot;&quot;).strip():</span>
+<span class="add">+                texts.append(str(block[&quot;text&quot;]))</span>
+<span class="add">+        if stop:</span>
+<span class="add">+            break</span>
+<span class="add">+    return &quot;\n&quot;.join(reversed(texts))</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> # --- the change ------------------------------------------------------------------------------</span></pre></details>
+</section>
+<section id="s3">
+<h3>3. main</h3>
+<p class="meta">追加 25 行・削除 0 行（変更後の行 748-778）</p>
+<div class="what"><p>事前確認とハッシュが一致した後、shown_before で直前の文を取り出す。見出し・タスク名・詳細レポートのパスのどれかがなければ、足りないものを示して拒否する。記録が読めなければ拒否する。</p></div>
+<details open><summary>差分（32 行）</summary>
+<pre><span class="hunk">@@ -698,6 +748,31 @@</span>
+<span class="">                 &quot;the human would approve something other than what they were shown. Preview &quot;</span>
+<span class="">                 &quot;exactly the content you will write, show the output, then make the edit.&quot;,</span>
+<span class="">             )</span>
+<span class="add">+        shown = shown_before(data.get(&quot;transcript_path&quot;), data.get(&quot;tool_use_id&quot;))</span>
+<span class="add">+        if shown is None:</span>
+<span class="add">+            decide(</span>
+<span class="add">+                &quot;deny&quot;,</span>
+<span class="add">+                &quot;Could not read the session transcript to check that the proposal was shown; the &quot;</span>
+<span class="add">+                &quot;edit is refused. Tell the human.&quot;,</span>
+<span class="add">+            )</span>
+<span class="add">+        document = str(preview.get(&quot;document&quot;) or &quot;&quot;)</span>
+<span class="add">+        lacking = [</span>
+<span class="add">+            name</span>
+<span class="add">+            for name, part in (</span>
+<span class="add">+                (f&quot;the heading {PROPOSAL_MARK}&quot;, PROPOSAL_MARK),</span>
+<span class="add">+                (f&quot;the task name ({task})&quot;, task),</span>
+<span class="add">+                (f&quot;the document path ({document})&quot;, document),</span>
+<span class="add">+            )</span>
+<span class="add">+            if part not in shown</span>
+<span class="add">+        ]</span>
+<span class="add">+        if lacking:</span>
+<span class="add">+            decide(</span>
+<span class="add">+                &quot;deny&quot;,</span>
+<span class="add">+                &quot;The text right before this edit does not show the change proposal to the human: &quot;</span>
+<span class="add">+                f&quot;it lacks {&#x27;, &#x27;.join(lacking)}. Output the proposal as text (not only in your &quot;</span>
+<span class="add">+                &quot;thinking) with the preview&#x27;s task name and document path, with no other tool &quot;</span>
+<span class="add">+                &quot;call in between, then make the edit in the same response.&quot;,</span>
+<span class="add">+            )</span>
+<span class="">         asked = {</span>
+<span class="">             &quot;kind&quot;: &quot;review&quot;,</span>
+<span class="">             &quot;stage&quot;: &quot;ask&quot;,</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-28T02:03:50Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 61 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>1342e18dea1a55f4cea42d25cded0d562348b9e6934e39c58c1f269c18b7ba14</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

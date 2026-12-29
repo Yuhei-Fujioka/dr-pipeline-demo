@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-protected.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.box th { text-align: left; padding-right: 1.5rem; vertical-align: top; white-space: nowrap; }
+.warn { background: #fff4e0; border: 1px solid #f0c36d; padding: .6rem 1rem; margin: 1rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>差分を、変更のまとまりごとではなく、変更箇所（関数や基準 ID）の境目で切って節を作るようにする。あわせて、JSON の各基準の開き括弧の行を、その基準の節に含める。</p>
+<table>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-protected.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 59 行・削除 26 行、
+変更箇所 3 か所</td></tr>
+<tr><th>理由</th><td>差分文書で、変更箇所ごとに説明と差分を分けて読めるようにするため。新しいファイルや大きな書き換えでは差分が 1 つのまとまりになり、今の hook はまとまりごとに節を作るので、すべての変更箇所が 1 つの節にまとめられてしまう。</td></tr>
+</table>
+</div>
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">locate</a> <span class="meta">+4 / −0</span></li>
+<li><a href="#s2">split_by_place</a> <span class="meta">+52 / −23</span></li>
+<li><a href="#s3">section_html</a> <span class="meta">+3 / −3</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>差分文書で、変更箇所ごとに説明と差分を分けて読めるようにするため。新しいファイルや大きな書き換えでは差分が 1 つのまとまりになり、今の hook はまとまりごとに節を作るので、すべての変更箇所が 1 つの節にまとめられてしまう。</p>
+<h3>根拠</h3><p>受け入れ基準ファイル docs/acceptance-criteria.json を作ったとき、hook が作った文書（docs/protected-changes/20261222T004708Z-docs-acceptance-criteria-json-9567c646.html）で、11 か所（ファイル冒頭と AC-1〜AC-10）が 1 つの節になった。直した版を作業用のコピーで試し、同じ基準ファイルで 11 節、受け入れテストの 4 関数にまたがる変更で 4 節に分かれることを確かめた。ruff の検査も通る。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. locate</h3>
+<p class="meta">追加 4 行・削除 0 行（変更後の行 123-132）</p>
+<div class="what"><p>JSON で、オブジェクトの開き括弧 { だけの行は、次の行の &quot;id&quot; の箇所に属するとみなす。これまでは直前の基準に数えられていた。</p></div>
+<details open><summary>差分（11 行）</summary>
+<pre><span class="hunk">@@ -123,6 +123,10 @@</span>
+<span class="">         pattern = re.compile(r&quot;(?:function\s+)?([A-Za-z_][\w-]*)\s*\(\)\s*\{&quot;)</span>
+<span class="">     else:</span>
+<span class="">         return &quot;（ファイル全体）&quot;</span>
+<span class="add">+    if target.endswith(&quot;.json&quot;) and index + 1 &lt; len(lines) and lines[index].strip() == &quot;{&quot;:</span>
+<span class="add">+        m = pattern.match(lines[index + 1])  # an object&#x27;s opening brace belongs to its &quot;id&quot;</span>
+<span class="add">+        if m:</span>
+<span class="add">+            return m.group(1)</span>
+<span class="">     for j in range(min(index, len(lines) - 1), -1, -1):</span>
+<span class="">         m = pattern.match(lines[j])</span>
+<span class="">         if m:</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. split_by_place</h3>
+<p class="meta">追加 52 行・削除 23 行（変更後の行 135-198）</p>
+<div class="what"><p>差分の各まとまりを行ごとに見て、属する箇所が変わるところで切る。変更のない行や空行だけの行の並びは、次の箇所（まとまりの末尾では直前の箇所）に含める。行番号の範囲は、削除だけの場合に「削除のみ」と表示する。</p></div>
+<details><summary>差分（88 行）</summary>
+<pre><span class="hunk">@@ -131,35 +135,64 @@</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def split_by_place(target: str, old: list[str], new: list[str]) -&gt; list[dict]:</span>
+<span class="del">-    &quot;&quot;&quot;Hunks of the diff, grouped by the places their changed lines belong to, in file order.&quot;&quot;&quot;</span>
+<span class="add">+    &quot;&quot;&quot;The diff, cut wherever the place changes, so that each section shows one place.</span>
+<span class="add">+</span>
+<span class="add">+    Sections are in file order, and every hunk is cut at place boundaries, so a new file or a</span>
+<span class="add">+    large rewrite is still shown place by place. A run of lines that changes nothing, or only</span>
+<span class="add">+    blank lines, joins the next run (or the previous one at the end of a hunk): blank lines and</span>
+<span class="add">+    context say nothing about where a change is.</span>
+<span class="add">+    &quot;&quot;&quot;</span>
+<span class="">     sections: dict[str, dict] = {}</span>
+<span class="">     matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)</span>
+<span class="">     for group in matcher.get_grouped_opcodes(3):</span>
+<span class="del">-        body, places, added, removed = [], [], 0, 0</span>
+<span class="add">+        rows = []  # (sign, text, place, old line number, new line number)</span>
+<span class="">         for tag, i1, i2, j1, j2 in group:</span>
+<span class="">             if tag == &quot;equal&quot;:</span>
+<span class="del">-                body += [(&quot; &quot;, line) for line in old[i1:i2]]</span>
+<span class="add">+                rows += [</span>
+<span class="add">+                    (&quot; &quot;, old[i1 + k], locate(target, new, j1 + k), i1 + k + 1, j1 + k + 1)</span>
+<span class="add">+                    for k in range(i2 - i1)</span>
+<span class="add">+                ]</span>
+<span class="">                 continue</span>
+<span class="del">-            for i in range(i1, i2):</span>
+<span class="del">-                body.append((&quot;-&quot;, old[i]))</span>
+<span class="del">-                places.append((old[i].strip() != &quot;&quot;, locate(target, old, i)))</span>
+<span class="del">-                removed += 1</span>
+<span class="del">-            for j in range(j1, j2):</span>
+<span class="del">-                body.append((&quot;+&quot;, new[j]))</span>
+<span class="del">-                places.append((new[j].strip() != &quot;&quot;, locate(target, new, j)))</span>
+<span class="del">-                added += 1</span>
+<span class="del">-        a1, a2, b1, b2 = group[0][1], group[-1][2], group[0][3], group[-1][4]</span>
+<span class="del">-        header = f&quot;@@ -{a1 + 1},{a2 - a1} +{b1 + 1},{b2 - b1} @@&quot;</span>
+<span class="del">-        # blank lines say nothing about where a change is, unless only blank lines changed</span>
+<span class="del">-        named = [name for filled, name in places if filled] or [name for _, name in places]</span>
+<span class="del">-        names = list(dict.fromkeys(named))</span>
+<span class="del">-        key = &quot;、&quot;.join(names)</span>
+<span class="del">-        section = sections.setdefault(</span>
+<span class="del">-            key, {&quot;title&quot;: key, &quot;places&quot;: names, &quot;hunks&quot;: [], &quot;added&quot;: 0, &quot;removed&quot;: 0}</span>
+<span class="del">-        )</span>
+<span class="del">-        section[&quot;hunks&quot;].append((header, body, b1 + 1, b2))</span>
+<span class="del">-        section[&quot;added&quot;] += added</span>
+<span class="del">-        section[&quot;removed&quot;] += removed</span>
+<span class="add">+            rows += [(&quot;-&quot;, old[i], locate(target, old, i), i + 1, None) for i in range(i1, i2)]</span>
+<span class="add">+            rows += [(&quot;+&quot;, new[j], locate(target, new, j), None, j + 1) for j in range(j1, j2)]</span>
+<span class="add">+</span>
+<span class="add">+        runs: list[list] = []</span>
+<span class="add">+        for row in rows:</span>
+<span class="add">+            if runs and runs[-1][0][2] == row[2]:</span>
+<span class="add">+                runs[-1].append(row)</span>
+<span class="add">+            else:</span>
+<span class="add">+                runs.append([row])</span>
+<span class="add">+        merged: list[list] = []</span>
+<span class="add">+        pending: list = []</span>
+<span class="add">+        for run in runs:</span>
+<span class="add">+            if any(sign != &quot; &quot; and text.strip() for sign, text, *_ in run):</span>
+<span class="add">+                merged.append(pending + run)</span>
+<span class="add">+                pending = []</span>
+<span class="add">+            else:</span>
+<span class="add">+                pending += run</span>
+<span class="add">+        if pending:</span>
+<span class="add">+            if merged:</span>
+<span class="add">+                merged[-1] += pending</span>
+<span class="add">+            else:</span>
+<span class="add">+                merged.append(pending)</span>
+<span class="add">+</span>
+<span class="add">+        for run in merged:</span>
+<span class="add">+            changed = [r for r in run if r[0] != &quot; &quot;]</span>
+<span class="add">+            if not changed:</span>
+<span class="add">+                continue</span>
+<span class="add">+            place = ([r[2] for r in changed if r[1].strip()] or [r[2] for r in changed])[0]</span>
+<span class="add">+            olds = [r[3] for r in run if r[3] is not None]</span>
+<span class="add">+            news = [r[4] for r in run if r[4] is not None]</span>
+<span class="add">+            header = (</span>
+<span class="add">+                f&quot;@@ -{olds[0] if olds else 0},{len(olds)} +{news[0] if news else 0},{len(news)} @@&quot;</span>
+<span class="add">+            )</span>
+<span class="add">+            span = f&quot;{news[0]}-{news[-1]}&quot; if news else &quot;（削除のみ）&quot;</span>
+<span class="add">+            section = sections.setdefault(</span>
+<span class="add">+                place, {&quot;title&quot;: place, &quot;places&quot;: [place], &quot;hunks&quot;: [], &quot;added&quot;: 0, &quot;removed&quot;: 0}</span>
+<span class="add">+            )</span>
+<span class="add">+            section[&quot;hunks&quot;].append((header, [(r[0], r[1]) for r in run], span))</span>
+<span class="add">+            section[&quot;added&quot;] += sum(1 for r in run if r[0] == &quot;+&quot;)</span>
+<span class="add">+            section[&quot;removed&quot;] += sum(1 for r in run if r[0] == &quot;-&quot;)</span>
+<span class="">     return list(sections.values())</span>
+<span class=""> </span>
+<span class=""> </span></pre></details>
+</section>
+<section id="s3">
+<h3>3. section_html</h3>
+<p class="meta">追加 3 行・削除 3 行（変更後の行 205-218）</p>
+<div class="what"><p>split_by_place が返す差分の形（見出し、行、行番号の範囲の 3 つ組）に合わせる。表示の内容は変わらない。</p></div>
+<details open><summary>差分（18 行）</summary>
+<pre><span class="hunk">@@ -172,14 +205,14 @@</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def section_html(number: int, section: dict, notes: dict[str, str]) -&gt; str:</span>
+<span class="del">-    lines = sum(len(body) + 1 for _, body, _, _ in section[&quot;hunks&quot;])</span>
+<span class="add">+    lines = sum(len(body) + 1 for _, body, _ in section[&quot;hunks&quot;])</span>
+<span class="">     rows = []</span>
+<span class="del">-    for header, body, _, _ in section[&quot;hunks&quot;]:</span>
+<span class="add">+    for header, body, _ in section[&quot;hunks&quot;]:</span>
+<span class="">         rows.append(f&#x27;&lt;span class=&quot;hunk&quot;&gt;{html.escape(header)}&lt;/span&gt;&#x27;)</span>
+<span class="">         for sign, line in body:</span>
+<span class="">             cls = {&quot;+&quot;: &quot;add&quot;, &quot;-&quot;: &quot;del&quot;}.get(sign, &quot;&quot;)</span>
+<span class="">             rows.append(f&#x27;&lt;span class=&quot;{cls}&quot;&gt;{sign}{html.escape(line.rstrip(chr(10)))}&lt;/span&gt;&#x27;)</span>
+<span class="del">-    ranges = &quot;, &quot;.join(f&quot;{b1}-{max(b1, b2)}&quot; for _, _, b1, b2 in section[&quot;hunks&quot;])</span>
+<span class="add">+    ranges = &quot;, &quot;.join(span for _, _, span in section[&quot;hunks&quot;])</span>
+<span class="">     what = &quot;&quot;.join(</span>
+<span class="">         f&quot;&lt;p&gt;&lt;b&gt;{html.escape(p)}&lt;/b&gt;: {esc(notes.get(p))}&lt;/p&gt;&quot;</span>
+<span class="">         if len(section[&quot;places&quot;]) &gt; 1</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-22T00:51:43Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 3 行目</td></tr>
+<tr><th>変更後の内容の SHA-256</th><td><code>49bf8a4ae651cbb526bef140667dfef01e7cc13c4340d1771c0e3ea2fa8108fd</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

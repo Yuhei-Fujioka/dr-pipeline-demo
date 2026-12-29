@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-protected.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: .claude/hooks/guard-protected.py</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>受け入れテストの変更では、hook が変更後のテストをデータのない一時コピーで実行し、結果を詳細レポートと承認の提案文に載せる。また、すべての保護されたファイルの変更で、書き込みの前に事前確認（--preview）を必須にし、詳細レポートと提案文を先に作る。書き込みのときは、事前確認と同じ内容であることを確かめてから承認を求める。</p>
+<table>
+<tr><th>タスク</th><td>受け入れテストの変更を承認する前に、hook がダミーデータでそのテストを実行して結果を見せ、承認の前に詳細レポートを作る修正（hook の改善）</td></tr>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-protected.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 392 行・削除 26 行、変更箇所 12 か所</td></tr>
+<tr><th>理由</th><td>(1) 受け入れテストの変更を人が承認するとき、テストのコードを読むだけでは、実際に実行されたか、今の実装で成功するかが分からない。そこで hook が承認の前にテストを実行し、結果を示す。人の指示により、テストは実データを使わず、テストが作るダミーデータで実行し、実行中の読み取りを制限する。(2) hook が返す要約は、承認画面の前に表示されないことが分かった（2026-12-22）。そこで、書き込みの前に hook の「事前確認」を実行して詳細レポートを作り、Claude がその出力（タスク名・概要・レポートのパス）を書き込みの直前に会話で示せるようにする。書き込みのときは、事前確認と同じ内容かを hook がハッシュで確かめる。</td></tr>
+</table>
+</div>
+
+
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）</a> <span class="meta">+43 / −11</span></li>
+<li><a href="#s2">_dirs</a> <span class="meta">+8 / −0</span></li>
+<li><a href="#s3">_under</a> <span class="meta">+3 / −0</span></li>
+<li><a href="#s4">_check</a> <span class="meta">+32 / −0</span></li>
+<li><a href="#s5">decide</a> <span class="meta">+3 / −0</span></li>
+<li><a href="#s6">open_request</a> <span class="meta">+5 / −1</span></li>
+<li><a href="#s7">owners</a> <span class="meta">+3 / −0</span></li>
+<li><a href="#s8">run_tests</a> <span class="meta">+90 / −0</span></li>
+<li><a href="#s9">results_html</a> <span class="meta">+31 / −0</span></li>
+<li><a href="#s10">tally</a> <span class="meta">+11 / −0</span></li>
+<li><a href="#s11">page</a> <span class="meta">+1 / −0</span></li>
+<li><a href="#s12">main</a> <span class="meta">+162 / −14</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>(1) 受け入れテストの変更を人が承認するとき、テストのコードを読むだけでは、実際に実行されたか、今の実装で成功するかが分からない。そこで hook が承認の前にテストを実行し、結果を示す。人の指示により、テストは実データを使わず、テストが作るダミーデータで実行し、実行中の読み取りを制限する。(2) hook が返す要約は、承認画面の前に表示されないことが分かった（2026-12-22）。そこで、書き込みの前に hook の「事前確認」を実行して詳細レポートを作り、Claude がその出力（タスク名・概要・レポートのパス）を書き込みの直前に会話で示せるようにする。書き込みのときは、事前確認と同じ内容かを hook がハッシュで確かめる。</p>
+<h3>根拠</h3><p>作業用のコピーで試験した。テストの実行：データがなくスキップになる旧テストは拒否、ダミーデータへの切り替えは成功 6、通常の変更は成功 1、共有部分の新規ファイルは全テスト実行、プロジェクトのデータ・ホームのファイルを読む・一覧を取る・プログラムを起動するテストは拒否、本番の場所でも誤った拒否なし。事前確認：事前確認なしの書き込みは拒否、同じ内容なら同じ提案文で承認を求める、1 つの依頼で 2 回目の書き込みは拒否、事前確認と違う内容は拒否、事前確認のやり直しは最新のものが有効、読み取り制限への抵触は事前確認で拒否。ruff の検査は通過。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 43 行・削除 11 行（変更後の行 2-19, 25-53, 58-68, 79-88）</p>
+<div class="what"><p>説明文に、事前確認の使い方と、テストの実行・読み取り制限とその限界を加えた。標準ライブラリの import と、実行時間の上限（120 秒）などの定数を加えた。テストの実行中に読み込ませる読み取り制限のコード（READ_GUARD）を文字列として加えた。</p></div>
+<details><summary>差分（83 行）</summary>
+<pre><span class="hunk">@@ -2,8 +2,18 @@</span>
+<span class=""> and the human who approves it must be able to see, and read, exactly what changes.</span>
+<span class=""> </span>
+<span class=""> The protected paths are also `ask` rules in .claude/settings.json, so a human approves every</span>
+<span class="del">-change. Before editing one, Claude appends a change request to docs/protected-change-requests.jsonl.</span>
+<span class="del">-This hook then:</span>
+<span class="add">+change. Before editing one, Claude appends a change request to docs/protected-change-requests.jsonl</span>
+<span class="add">+and runs this script&#x27;s preview (from Bash, before the edit):</span>
+<span class="add">+</span>
+<span class="add">+    python3 .claude/hooks/guard-protected.py --preview &lt;target&gt; &lt;file with the new content&gt;</span>
+<span class="add">+</span>
+<span class="add">+The preview does steps 1-7 below and prints the proposal (task name, summary, test results and</span>
+<span class="add">+the detailed report&#x27;s path). Claude shows that text to the human right before the edit, because</span>
+<span class="add">+what a hook returns is not reliably shown before the permission prompt. When the edit is then</span>
+<span class="add">+made, the hook checks that a preview of exactly this content exists (by SHA-256), records that,</span>
+<span class="add">+and asks the human (step 8); otherwise it refuses the edit.</span>
+<span class="add">+</span>
+<span class="add">+The preview:</span>
+<span class=""> </span>
+<span class=""> 1. refuses the edit unless there is an unused, recent, complete request for that file;</span>
+<span class=""> 2. computes the diff itself from the file on disk and the tool input, so the diff the human</span>
+<span class="hunk">@@ -15,18 +25,29 @@</span>
+<span class="">    its child ACs (AC-5.1 is a child of AC-5). A test function belongs to the ACs whose &quot;tests&quot;</span>
+<span class="">    list names it; a new test function must be listed under an AC first. Parts that belong to no</span>
+<span class="">    AC (the criteria file&#x27;s header, the tests&#x27; shared fixtures) are changed in edits of their own;</span>
+<span class="del">-5. writes HTML documents to docs/protected-changes/: one per AC, or, when child ACs change, one</span>
+<span class="add">+5. for the acceptance tests, runs the test functions of the edited AC (all acceptance tests for</span>
+<span class="add">+   shared parts), as they will be after the edit, against the current implementation, in a</span>
+<span class="add">+   temporary copy with no data in it (see run_tests): the tests make their own dummy data and</span>
+<span class="add">+   must not read real data. It refuses the edit when a test is</span>
+<span class="add">+   skipped or does not run, so that the human never approves a test that was never run. A test</span>
+<span class="add">+   that fails is not refused: whether the implementation or the test is wrong is the human&#x27;s</span>
+<span class="add">+   decision, so the result is shown to them;</span>
+<span class="add">+6. writes HTML documents to docs/protected-changes/: one per AC, or, when child ACs change, one</span>
+<span class="">    per child AC and a summary for the parent. Other protected files get one document with a</span>
+<span class="del">-   section per place. Unrelated ACs never share a document;</span>
+<span class="del">-6. appends a review record with the documents&#x27; paths and the change&#x27;s hash to the request log,</span>
+<span class="del">-   which also marks the request as used: every edit needs its own request;</span>
+<span class="del">-7. asks the human, showing the task name (the name Claude used when it asked the human to</span>
+<span class="del">-   review the change), a short summary and the documents&#x27; paths, both in the prompt and</span>
+<span class="del">-   as a message shown directly to the human (the prompt does not always show the reason).</span>
+<span class="add">+   section per place. Unrelated ACs never share a document. The test results go in them too;</span>
+<span class="add">+7. appends a preview record with the documents&#x27; paths, the change&#x27;s hash, the test results</span>
+<span class="add">+   and the proposal text to the request log, and prints the proposal;</span>
+<span class="add">+8. at the edit itself: asks the human with the same proposal text, and appends a record that</span>
+<span class="add">+   marks the request as used: every edit needs its own request.</span>
+<span class=""> </span>
+<span class=""> Limits: the request is written by Claude, so the reason, evidence and explanations are Claude&#x27;s</span>
+<span class="del">-claims; only the diff, its split into places and the AC each place belongs to are computed</span>
+<span class="del">-independently. Edits made outside these tools (e.g. a script run from Bash) are not seen here.</span>
+<span class="add">+claims; only the diff, its split into places, the AC each place belongs to and the test results</span>
+<span class="add">+are computed independently. Edits made outside these tools (e.g. a script run from Bash) are not</span>
+<span class="add">+seen here. The tests run before the human approves them, outside Claude Code&#x27;s permission</span>
+<span class="add">+checks. While they run, a Python audit hook (READ_GUARD) refuses to open or list files in the</span>
+<span class="add">+project (other than src/ and .venv/) and in the home directory, and to start other programs.</span>
+<span class="add">+This stops the plain ways of reading real data or secrets, but it is not a sandbox: code that</span>
+<span class="add">+calls the C library directly, for example, gets around it.</span>
+<span class=""> &quot;&quot;&quot;</span>
+<span class=""> </span>
+<span class=""> import datetime</span>
+<span class="hunk">@@ -37,7 +58,11 @@</span>
+<span class=""> import os</span>
+<span class=""> import pathlib</span>
+<span class=""> import re</span>
+<span class="add">+import shutil</span>
+<span class="add">+import subprocess</span>
+<span class=""> import sys</span>
+<span class="add">+import tempfile</span>
+<span class="add">+import xml.etree.ElementTree as ET</span>
+<span class=""> </span>
+<span class=""> PROTECTED = (&quot;.claude/hooks/&quot;, &quot;tests/acceptance/&quot;, &quot;docs/acceptance-criteria.json&quot;)</span>
+<span class=""> CRITERIA = &quot;docs/acceptance-criteria.json&quot;</span>
+<span class="hunk">@@ -54,3 +79,10 @@</span>
+<span class="">     COMMON: &quot;共通部分（どの AC にも対応しない関数や設定）&quot;,</span>
+<span class=""> }</span>
+<span class=""> JSON_PUNCTUATION = {&quot;{&quot;, &quot;}&quot;, &quot;},&quot;, &quot;[&quot;, &quot;]&quot;, &quot;],&quot;, &quot;{},&quot;, &quot;[],&quot;}</span>
+<span class="add">+TEST_TIMEOUT = 120  # seconds for one run of the acceptance tests</span>
+<span class="add">+# Loaded into the test run (pytest -p) before any test module: a Python audit hook that refuses</span>
+<span class="add">+# to open or list files under the denied directories (except the allowed ones and Python&#x27;s own</span>
+<span class="add">+# installation) and to start other programs. Directories come in through the environment.</span>
+<span class="add">+READ_GUARD = &quot;&quot;&quot;</span>
+<span class="add">+import os, sys</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. _dirs</h3>
+<p class="meta">追加 8 行・削除 0 行（変更後の行 89-96）</p>
+<div class="what"><p>読み取り制限のコード（文字列の中）の一部。拒否する場所と許す場所を環境変数から受け取る。</p></div>
+<details open><summary>差分（9 行）</summary>
+<pre><span class="hunk">@@ -0,0 +89,8 @@</span>
+<span class="add">+def _dirs(name):</span>
+<span class="add">+    return [os.path.realpath(d) for d in os.environ.get(name, &quot;&quot;).split(os.pathsep) if d]</span>
+<span class="add">+</span>
+<span class="add">+_DENY = _dirs(&quot;ACCEPTANCE_DENY&quot;)</span>
+<span class="add">+_ALLOW = _dirs(&quot;ACCEPTANCE_ALLOW&quot;) + [</span>
+<span class="add">+    os.path.realpath(d) for d in {sys.prefix, sys.base_prefix, sys.exec_prefix}</span>
+<span class="add">+]</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s3">
+<h3>3. _under</h3>
+<p class="meta">追加 3 行・削除 0 行（変更後の行 97-99）</p>
+<div class="what"><p>読み取り制限のコード（文字列の中）の一部。パスが指定の場所の中にあるかを判定する。</p></div>
+<details open><summary>差分（4 行）</summary>
+<pre><span class="hunk">@@ -0,0 +97,3 @@</span>
+<span class="add">+def _under(path, dirs):</span>
+<span class="add">+    return any(path == d or path.startswith(d + os.sep) for d in dirs)</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s4">
+<h3>4. _check</h3>
+<p class="meta">追加 32 行・削除 0 行（変更後の行 100-133）</p>
+<div class="what"><p>読み取り制限のコード（文字列の中）の本体。プロジェクト（src/ と .venv/ を除く）とホームディレクトリのファイルを開く・一覧を取ることと、他のプログラムの起動を拒否する。この箇所には、その直後に置いた定数（制限に触れたことを示す目印、結果の表示名など）も数えられている。</p></div>
+<details open><summary>差分（35 行）</summary>
+<pre><span class="hunk">@@ -57,2 +100,34 @@</span>
+<span class="add">+def _check(event, args):</span>
+<span class="add">+    if event in (&quot;open&quot;, &quot;os.listdir&quot;, &quot;os.scandir&quot;):</span>
+<span class="add">+        target = args[0] if args else None</span>
+<span class="add">+        if target is None or isinstance(target, int):</span>
+<span class="add">+            return</span>
+<span class="add">+        try:</span>
+<span class="add">+            real = os.path.realpath(os.fsdecode(target))</span>
+<span class="add">+        except (TypeError, ValueError):</span>
+<span class="add">+            return</span>
+<span class="add">+        if _under(real, _DENY) and not _under(real, _ALLOW):</span>
+<span class="add">+            raise PermissionError(</span>
+<span class="add">+                f&quot;GUARD: acceptance tests may not read {real}; they make their own dummy data&quot;</span>
+<span class="add">+            )</span>
+<span class="add">+    elif event in (&quot;subprocess.Popen&quot;, &quot;os.system&quot;, &quot;os.exec&quot;, &quot;os.posix_spawn&quot;, &quot;os.spawn&quot;):</span>
+<span class="add">+        raise PermissionError(f&quot;GUARD: acceptance tests may not start programs ({event})&quot;)</span>
+<span class="add">+</span>
+<span class="add">+sys.addaudithook(_check)</span>
+<span class="add">+&quot;&quot;&quot;</span>
+<span class="add">+GUARD_MARK = &quot;GUARD: acceptance tests may not&quot;</span>
+<span class="add">+TEST_DEF = re.compile(r&quot;^(?:async\s+)?def\s+(test_\w+)\s*\(&quot;, re.MULTILINE)</span>
+<span class="add">+RESULT_LABEL = {</span>
+<span class="add">+    &quot;passed&quot;: &quot;成功&quot;,</span>
+<span class="add">+    &quot;failed&quot;: &quot;失敗&quot;,</span>
+<span class="add">+    &quot;error&quot;: &quot;エラー（準備か後片付けで失敗）&quot;,</span>
+<span class="add">+    &quot;skipped&quot;: &quot;スキップ&quot;,</span>
+<span class="add">+    &quot;missing&quot;: &quot;実行されず&quot;,</span>
+<span class="add">+}</span>
+<span class="add">+RESULT_RANK = {&quot;missing&quot;: 0, &quot;passed&quot;: 1, &quot;skipped&quot;: 2, &quot;failed&quot;: 3, &quot;error&quot;: 4}</span>
+<span class="add">+MESSAGE_LIMIT = 1500</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class="add">+PREVIEW = False  # set by --preview: report to the terminal instead of answering the hook</span>
+<span class=""> </span>
+<span class=""> </span></pre></details>
+</section>
+<section id="s5">
+<h3>5. decide</h3>
+<p class="meta">追加 3 行・削除 0 行（変更後の行 134-140）</p>
+<div class="what"><p>事前確認のときは、拒否の理由を画面に出して終了するようにした。</p></div>
+<details open><summary>差分（8 行）</summary>
+<pre><span class="hunk">@@ -59,4 +134,7 @@</span>
+<span class=""> def decide(decision: str, reason: str) -&gt; None:</span>
+<span class="add">+    if PREVIEW:  # only refusals end a preview this way</span>
+<span class="add">+        print(f&quot;拒否（{decision}）: {reason}&quot;)</span>
+<span class="add">+        sys.exit(2)</span>
+<span class="">     out: dict = {</span>
+<span class="">         &quot;hookSpecificOutput&quot;: {</span>
+<span class="">             &quot;hookEventName&quot;: &quot;PreToolUse&quot;,</span></pre></details>
+</section>
+<section id="s6">
+<h3>6. open_request</h3>
+<p class="meta">追加 5 行・削除 1 行（変更後の行 170-180）</p>
+<div class="what"><p>事前確認の記録では依頼を使用済みにせず、実際の書き込みの記録で使用済みにする。</p></div>
+<details open><summary>差分（13 行）</summary>
+<pre><span class="hunk">@@ -92,7 +170,11 @@</span>
+<span class=""> </span>
+<span class=""> def open_request(entries: list[tuple[int, dict]], target: str) -&gt; tuple[int, dict] | None:</span>
+<span class="">     &quot;&quot;&quot;The latest request for `target` that no review record has used yet.&quot;&quot;&quot;</span>
+<span class="del">-    used = {e.get(&quot;request_line&quot;) for _, e in entries if e.get(&quot;kind&quot;) == &quot;review&quot;}</span>
+<span class="add">+    used = {</span>
+<span class="add">+        e.get(&quot;request_line&quot;)</span>
+<span class="add">+        for _, e in entries</span>
+<span class="add">+        if e.get(&quot;kind&quot;) == &quot;review&quot; and e.get(&quot;stage&quot;) != &quot;preview&quot;</span>
+<span class="add">+    }</span>
+<span class="">     requests = [</span>
+<span class="">         (n, e)</span>
+<span class="">         for n, e in entries</span></pre></details>
+</section>
+<section id="s7">
+<h3>7. owners</h3>
+<p class="meta">追加 3 行・削除 0 行（変更後の行 328-333）</p>
+<div class="what"><p>この関数自体は変えていない。直後に置いた「受け入れテストの実行」の節の見出しが、この箇所に数えられている。</p></div>
+<details open><summary>差分（7 行）</summary>
+<pre><span class="hunk">@@ -246,3 +328,6 @@</span>
+<span class="">     return [] if place.startswith(&quot;test_&quot;) else [(COMMON, COMMON)]</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class="add">+# --- running the acceptance tests ------------------------------------------------------------</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s8">
+<h3>8. run_tests</h3>
+<p class="meta">追加 90 行・削除 0 行（変更後の行 334-423）</p>
+<div class="what"><p>新設。tests/ と pyproject.toml を一時ディレクトリに写し、編集後のテストを置き、データはつながずに、プロジェクトの Python で pytest を実行する。環境変数は最小限にし、読み取り制限を最初に読み込ませる。結果を関数ごとに読み取る。</p></div>
+<details><summary>差分（91 行）</summary>
+<pre><span class="hunk">@@ -0,0 +334,90 @@</span>
+<span class="add">+def run_tests(</span>
+<span class="add">+    root: pathlib.Path, target: str, new: str, names: list[str], nodes: list[str]</span>
+<span class="add">+) -&gt; tuple[dict[str, tuple[str, str]], str, float]:</span>
+<span class="add">+    &quot;&quot;&quot;Run the test nodes `nodes`, with `target` as it will be after the edit, and report the</span>
+<span class="add">+    test functions `names`.</span>
+<span class="add">+</span>
+<span class="add">+    The run uses a temporary directory holding a copy of tests/ (with the edited file) and</span>
+<span class="add">+    pyproject.toml, and no data. It uses the project&#x27;s own Python, so the implementation under</span>
+<span class="add">+    test is the current one in src/. The environment is reduced to a few variables, so tokens</span>
+<span class="add">+    and keys in Claude Code&#x27;s environment are not passed on, and READ_GUARD is loaded first.</span>
+<span class="add">+    `nodes` are pytest node ids relative to the copy (a directory, or file::function).</span>
+<span class="add">+</span>
+<span class="add">+    Returns ({name: (status, message)}, problem, seconds). `problem` is set when the run itself</span>
+<span class="add">+    failed (no Python, a timeout, a collection error); the statuses are then not to be trusted.</span>
+<span class="add">+    &quot;&quot;&quot;</span>
+<span class="add">+    python = root / &quot;.venv/bin/python&quot;</span>
+<span class="add">+    if not python.exists():</span>
+<span class="add">+        return {}, f&quot;the project&#x27;s Python ({python}) does not exist&quot;, 0.0</span>
+<span class="add">+    work = pathlib.Path(tempfile.mkdtemp(prefix=&quot;acceptance-run-&quot;))</span>
+<span class="add">+    started = datetime.datetime.now(datetime.UTC)</span>
+<span class="add">+    try:</span>
+<span class="add">+        shutil.copytree(</span>
+<span class="add">+            root / &quot;tests&quot;, work / &quot;tests&quot;, ignore=shutil.ignore_patterns(&quot;__pycache__&quot;)</span>
+<span class="add">+        )</span>
+<span class="add">+        if (root / &quot;pyproject.toml&quot;).exists():</span>
+<span class="add">+            shutil.copy(root / &quot;pyproject.toml&quot;, work)</span>
+<span class="add">+        (work / target).parent.mkdir(parents=True, exist_ok=True)</span>
+<span class="add">+        (work / target).write_text(new, encoding=&quot;utf-8&quot;)</span>
+<span class="add">+        (work / &quot;_guard&quot;).mkdir()</span>
+<span class="add">+        (work / &quot;_guard&quot; / &quot;acceptance_read_guard.py&quot;).write_text(READ_GUARD, encoding=&quot;utf-8&quot;)</span>
+<span class="add">+        junit = work / &quot;junit.xml&quot;</span>
+<span class="add">+        env = {</span>
+<span class="add">+            &quot;PATH&quot;: &quot;/usr/local/bin:/usr/bin:/bin&quot;,</span>
+<span class="add">+            &quot;HOME&quot;: str(work),</span>
+<span class="add">+            &quot;LANG&quot;: &quot;C.UTF-8&quot;,</span>
+<span class="add">+            &quot;PYTHONDONTWRITEBYTECODE&quot;: &quot;1&quot;,</span>
+<span class="add">+            &quot;PYTHONPATH&quot;: str(work / &quot;_guard&quot;),</span>
+<span class="add">+            &quot;ACCEPTANCE_DENY&quot;: os.pathsep.join([str(root), str(pathlib.Path.home())]),</span>
+<span class="add">+            &quot;ACCEPTANCE_ALLOW&quot;: os.pathsep.join(</span>
+<span class="add">+                [str(root / &quot;src&quot;), str((root / &quot;.venv&quot;).resolve()), str(work)]</span>
+<span class="add">+            ),</span>
+<span class="add">+        }</span>
+<span class="add">+        if os.environ.get(&quot;TMPDIR&quot;):</span>
+<span class="add">+            env[&quot;TMPDIR&quot;] = os.environ[&quot;TMPDIR&quot;]</span>
+<span class="add">+        command = [</span>
+<span class="add">+            str(python),</span>
+<span class="add">+            &quot;-m&quot;,</span>
+<span class="add">+            &quot;pytest&quot;,</span>
+<span class="add">+            &quot;-p&quot;,</span>
+<span class="add">+            &quot;no:cacheprovider&quot;,</span>
+<span class="add">+            &quot;-p&quot;,</span>
+<span class="add">+            &quot;acceptance_read_guard&quot;,</span>
+<span class="add">+            f&quot;--junitxml={junit}&quot;,</span>
+<span class="add">+            *nodes,</span>
+<span class="add">+        ]</span>
+<span class="add">+        try:</span>
+<span class="add">+            proc = subprocess.run(</span>
+<span class="add">+                command,</span>
+<span class="add">+                cwd=work,</span>
+<span class="add">+                env=env,</span>
+<span class="add">+                capture_output=True,</span>
+<span class="add">+                text=True,</span>
+<span class="add">+                timeout=TEST_TIMEOUT,</span>
+<span class="add">+            )</span>
+<span class="add">+        except subprocess.TimeoutExpired:</span>
+<span class="add">+            return {}, f&quot;the tests did not finish within {TEST_TIMEOUT} seconds&quot;, TEST_TIMEOUT</span>
+<span class="add">+        seconds = (datetime.datetime.now(datetime.UTC) - started).total_seconds()</span>
+<span class="add">+        results = {name: (&quot;missing&quot;, &quot;&quot;) for name in names}</span>
+<span class="add">+        if junit.exists():</span>
+<span class="add">+            for case in ET.parse(junit).iter(&quot;testcase&quot;):</span>
+<span class="add">+                name = (case.get(&quot;name&quot;) or &quot;&quot;).split(&quot;[&quot;)[0]  # parametrized: test_x[a]</span>
+<span class="add">+                if name not in results:</span>
+<span class="add">+                    continue</span>
+<span class="add">+                status, message = &quot;passed&quot;, &quot;&quot;</span>
+<span class="add">+                for child in case:</span>
+<span class="add">+                    if child.tag in (&quot;failure&quot;, &quot;error&quot;, &quot;skipped&quot;):</span>
+<span class="add">+                        status = {&quot;failure&quot;: &quot;failed&quot;}.get(child.tag, child.tag)</span>
+<span class="add">+                        message = f&quot;{child.get(&#x27;message&#x27;) or &#x27;&#x27;}\n{child.text or &#x27;&#x27;}&quot;.strip()</span>
+<span class="add">+                if RESULT_RANK[status] &gt;= RESULT_RANK[results[name][0]]:</span>
+<span class="add">+                    results[name] = (status, message[-MESSAGE_LIMIT:])</span>
+<span class="add">+        # pytest exits 0 when all passed and 1 when some failed; anything else means the run</span>
+<span class="add">+        # itself went wrong (interrupted, internal error, usage error, nothing collected).</span>
+<span class="add">+        if proc.returncode not in (0, 1):</span>
+<span class="add">+            tail = (proc.stdout + proc.stderr)[-MESSAGE_LIMIT:]</span>
+<span class="add">+            return results, f&quot;pytest exited with {proc.returncode}:\n{tail}&quot;, seconds</span>
+<span class="add">+        return results, &quot;&quot;, seconds</span>
+<span class="add">+    finally:</span>
+<span class="add">+        shutil.rmtree(work, ignore_errors=True)</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s9">
+<h3>9. results_html</h3>
+<p class="meta">追加 31 行・削除 0 行（変更後の行 424-454）</p>
+<div class="what"><p>新設。詳細レポートに載せる「受け入れテストの実行結果」の表を作る。</p></div>
+<details open><summary>差分（32 行）</summary>
+<pre><span class="hunk">@@ -0,0 +424,31 @@</span>
+<span class="add">+def results_html(</span>
+<span class="add">+    results: dict[str, tuple[str, str]], names: list[str], acs_of: dict[str, list[str]], meta: str</span>
+<span class="add">+) -&gt; str:</span>
+<span class="add">+    &quot;&quot;&quot;The test results section of a document, for the test functions in `names`.&quot;&quot;&quot;</span>
+<span class="add">+    if not names:</span>
+<span class="add">+        return (</span>
+<span class="add">+            &quot;&lt;h2&gt;受け入れテストの実行結果&lt;/h2&gt;\n&lt;p&gt;この AC に対応するテスト関数は、&quot;</span>
+<span class="add">+            &quot;変更後のファイルにありません。実行したテストはありません。&lt;/p&gt;&quot;</span>
+<span class="add">+        )</span>
+<span class="add">+    rows = []</span>
+<span class="add">+    for name in names:</span>
+<span class="add">+        status, message = results[name]</span>
+<span class="add">+        detail = (</span>
+<span class="add">+            f&quot;&lt;details&gt;&lt;summary&gt;メッセージ&lt;/summary&gt;&lt;pre&gt;{html.escape(message)}&lt;/pre&gt;&lt;/details&gt;&quot;</span>
+<span class="add">+            if message and status != &quot;passed&quot;</span>
+<span class="add">+            else &quot;&quot;</span>
+<span class="add">+        )</span>
+<span class="add">+        rows.append(</span>
+<span class="add">+            f&quot;&lt;tr&gt;&lt;td&gt;&lt;code&gt;{html.escape(name)}&lt;/code&gt;&lt;/td&gt;&quot;</span>
+<span class="add">+            f&quot;&lt;td&gt;{html.escape(&#x27;、&#x27;.join(acs_of.get(name, [])))}&lt;/td&gt;&quot;</span>
+<span class="add">+            f&quot;&lt;td&gt;&lt;b&gt;{RESULT_LABEL[status]}&lt;/b&gt;{detail}&lt;/td&gt;&lt;/tr&gt;&quot;</span>
+<span class="add">+        )</span>
+<span class="add">+    return (</span>
+<span class="add">+        &quot;&lt;h2&gt;受け入れテストの実行結果&lt;/h2&gt;\n&quot;</span>
+<span class="add">+        f&#x27;&lt;p class=&quot;meta&quot;&gt;{meta}&lt;/p&gt;\n&#x27;</span>
+<span class="add">+        &#x27;&lt;table class=&quot;list&quot;&gt;&lt;tr&gt;&lt;th&gt;テスト関数&lt;/th&gt;&lt;th&gt;確かめる AC&lt;/th&gt;&lt;th&gt;結果&lt;/th&gt;&lt;/tr&gt;\n&#x27;</span>
+<span class="add">+        + &quot;\n&quot;.join(rows)</span>
+<span class="add">+        + &quot;\n&lt;/table&gt;&quot;</span>
+<span class="add">+    )</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s10">
+<h3>10. tally</h3>
+<p class="meta">追加 11 行・削除 0 行（変更後の行 455-468）</p>
+<div class="what"><p>新設。「成功 5・失敗 1」のような件数の要約を作る。</p></div>
+<details open><summary>差分（15 行）</summary>
+<pre><span class="hunk">@@ -249,3 +455,14 @@</span>
+<span class="add">+def tally(results: dict[str, tuple[str, str]], names: list[str]) -&gt; str:</span>
+<span class="add">+    counts: dict[str, int] = {}</span>
+<span class="add">+    for name in names:</span>
+<span class="add">+        counts[results[name][0]] = counts.get(results[name][0], 0) + 1</span>
+<span class="add">+    return &quot;・&quot;.join(</span>
+<span class="add">+        f&quot;{RESULT_LABEL[s].split(&#x27;（&#x27;)[0]} {counts[s]}&quot;</span>
+<span class="add">+        for s in (&quot;passed&quot;, &quot;failed&quot;, &quot;error&quot;)</span>
+<span class="add">+        if s in counts</span>
+<span class="add">+    )</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class=""> # --- the documents ---------------------------------------------------------------------------</span>
+<span class=""> </span>
+<span class=""> </span></pre></details>
+</section>
+<section id="s11">
+<h3>11. page</h3>
+<p class="meta">追加 1 行・削除 0 行（変更後の行 559-565）</p>
+<div class="what"><p>詳細レポートに、テストの実行結果の節を入れる 1 行を加えた。</p></div>
+<details open><summary>差分（8 行）</summary>
+<pre><span class="hunk">@@ -342,6 +559,7 @@</span>
+<span class=""> &lt;/div&gt;</span>
+<span class=""> {m[&quot;box&quot;]}</span>
+<span class=""> {m[&quot;children&quot;]}</span>
+<span class="add">+{m[&quot;results&quot;]}</span>
+<span class=""> {toc}</span>
+<span class=""> </span>
+<span class=""> &lt;h2&gt;理由と根拠&lt;/h2&gt;</span></pre></details>
+</section>
+<section id="s12">
+<h3>12. main</h3>
+<p class="meta">追加 162 行・削除 14 行（変更後の行 581-606, 642-651, 676-717, 777-849, 879-892, 895-909, 948-954, 992-1000, 1007-1043）</p>
+<div class="what"><p>--preview &lt;対象&gt; &lt;変更後の内容のファイル&gt; で事前確認として動くようにした。事前確認では、これまでの検査に加えて受け入れテストを実行し（スキップ・未実行・実行不能・読み取り制限への抵触は拒否、失敗は拒否しない）、詳細レポートと提案文を作って記録し、提案文を表示する。実際の書き込みでは、その依頼の事前確認があり内容のハッシュが一致するときだけ、同じ提案文で承認を求め、依頼を使用済みにする。</p></div>
+<details><summary>差分（256 行）</summary>
+<pre><span class="hunk">@@ -363,10 +581,26 @@</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> def main() -&gt; None:</span>
+<span class="del">-    data = json.load(sys.stdin)</span>
+<span class="del">-    root = pathlib.Path(os.environ.get(&quot;CLAUDE_PROJECT_DIR&quot;) or data.get(&quot;cwd&quot;) or &quot;.&quot;).resolve()</span>
+<span class="del">-    tool = data.get(&quot;tool_name&quot;) or &quot;&quot;</span>
+<span class="del">-    tool_input = data.get(&quot;tool_input&quot;) or {}</span>
+<span class="add">+    global PREVIEW</span>
+<span class="add">+    if sys.argv[1:2] == [&quot;--preview&quot;]:</span>
+<span class="add">+        if len(sys.argv) != 4:</span>
+<span class="add">+            print(&quot;usage: guard-protected.py --preview &lt;target&gt; &lt;file with the new content&gt;&quot;)</span>
+<span class="add">+            sys.exit(2)</span>
+<span class="add">+        PREVIEW = True</span>
+<span class="add">+        here = pathlib.Path(__file__).resolve().parents[2]</span>
+<span class="add">+        root = pathlib.Path(os.environ.get(&quot;CLAUDE_PROJECT_DIR&quot;) or here).resolve()</span>
+<span class="add">+        tool = &quot;Write&quot;</span>
+<span class="add">+        tool_input = {</span>
+<span class="add">+            &quot;file_path&quot;: str((root / sys.argv[2]).resolve()),</span>
+<span class="add">+            &quot;content&quot;: pathlib.Path(sys.argv[3]).read_text(encoding=&quot;utf-8&quot;),</span>
+<span class="add">+        }</span>
+<span class="add">+    else:</span>
+<span class="add">+        data = json.load(sys.stdin)</span>
+<span class="add">+        root = pathlib.Path(</span>
+<span class="add">+            os.environ.get(&quot;CLAUDE_PROJECT_DIR&quot;) or data.get(&quot;cwd&quot;) or &quot;.&quot;</span>
+<span class="add">+        ).resolve()</span>
+<span class="add">+        tool = data.get(&quot;tool_name&quot;) or &quot;&quot;</span>
+<span class="add">+        tool_input = data.get(&quot;tool_input&quot;) or {}</span>
+<span class="">     file_path = tool_input.get(&quot;file_path&quot;) or &quot;&quot;</span>
+<span class="">     try:</span>
+<span class="">         target = pathlib.Path(file_path).resolve().relative_to(root).as_posix()</span>
+<span class="hunk">@@ -408,7 +642,10 @@</span>
+<span class="">         &quot;Write the text in Japanese, for a reader who has not followed this conversation. &quot;</span>
+<span class="">         &quot;&#x27;changes&#x27; is needed when the change touches more than one place; a place is a &quot;</span>
+<span class="">         &#x27;top-level function or class (Python), the nearest &quot;id&quot; (JSON) or a function (shell). &#x27;</span>
+<span class="del">-        &quot;Each edit needs its own request.&quot;</span>
+<span class="add">+        &quot;Each edit needs its own request. Then run the preview, &quot;</span>
+<span class="add">+        f&quot;`python3 .claude/hooks/guard-protected.py --preview {target} &lt;file with the new &quot;</span>
+<span class="add">+        &quot;content&gt;`, show its output to the human as the text right before the edit, and make &quot;</span>
+<span class="add">+        &quot;the edit with exactly that content.&quot;</span>
+<span class="">     )</span>
+<span class="">     if kind != &quot;other&quot;:</span>
+<span class="">         howto += (</span>
+<span class="hunk">@@ -439,6 +676,42 @@</span>
+<span class="">         new = new_content(tool, tool_input, old)</span>
+<span class="">     except (KeyError, TypeError, ValueError) as error:</span>
+<span class="">         decide(&quot;deny&quot;, f&quot;Could not compute the change to {target} ({error}); the edit is refused.&quot;)</span>
+<span class="add">+    sha = hashlib.sha256(new.encode(&quot;utf-8&quot;)).hexdigest()</span>
+<span class="add">+    if not PREVIEW:</span>
+<span class="add">+        previews = [</span>
+<span class="add">+            (n, e)</span>
+<span class="add">+            for n, e in entries</span>
+<span class="add">+            if e.get(&quot;kind&quot;) == &quot;review&quot;</span>
+<span class="add">+            and e.get(&quot;stage&quot;) == &quot;preview&quot;</span>
+<span class="add">+            and e.get(&quot;request_line&quot;) == line</span>
+<span class="add">+        ]</span>
+<span class="add">+        if not previews:</span>
+<span class="add">+            decide(</span>
+<span class="add">+                &quot;deny&quot;,</span>
+<span class="add">+                f&quot;There is no preview for the change request on line {line} of {LOG}. {howto}&quot;,</span>
+<span class="add">+            )</span>
+<span class="add">+        preview_line, preview = previews[-1]</span>
+<span class="add">+        if preview.get(&quot;new_content_sha256&quot;) != sha:</span>
+<span class="add">+            decide(</span>
+<span class="add">+                &quot;deny&quot;,</span>
+<span class="add">+                f&quot;This edit differs from the content previewed on line {preview_line} of {LOG}: &quot;</span>
+<span class="add">+                &quot;the human would approve something other than what they were shown. Preview &quot;</span>
+<span class="add">+                &quot;exactly the content you will write, show the output, then make the edit.&quot;,</span>
+<span class="add">+            )</span>
+<span class="add">+        asked = {</span>
+<span class="add">+            &quot;kind&quot;: &quot;review&quot;,</span>
+<span class="add">+            &quot;stage&quot;: &quot;ask&quot;,</span>
+<span class="add">+            &quot;created&quot;: datetime.datetime.now(datetime.UTC).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;),</span>
+<span class="add">+            &quot;target&quot;: target,</span>
+<span class="add">+            &quot;request_line&quot;: line,</span>
+<span class="add">+            &quot;preview_line&quot;: preview_line,</span>
+<span class="add">+            &quot;new_content_sha256&quot;: sha,</span>
+<span class="add">+            &quot;document&quot;: preview.get(&quot;document&quot;),</span>
+<span class="add">+        }</span>
+<span class="add">+        with (root / LOG).open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as log:</span>
+<span class="add">+            log.write(json.dumps(asked, ensure_ascii=False) + &quot;\n&quot;)</span>
+<span class="add">+        decide(&quot;ask&quot;, str(preview.get(&quot;message&quot;) or &quot;&quot;))</span>
+<span class="add">+</span>
+<span class="">     sections = split_by_place(target, old.splitlines(), new.splitlines())</span>
+<span class="">     places = [s[&quot;title&quot;] for s in sections]</span>
+<span class=""> </span>
+<span class="hunk">@@ -504,10 +777,73 @@</span>
+<span class="">             f&quot;as &#x27;where&#x27;. {howto}&quot;,</span>
+<span class="">         )</span>
+<span class=""> </span>
+<span class="add">+    # --- the acceptance tests of this AC, run as they will be after the edit ---</span>
+<span class="add">+    ran: list[str] = []</span>
+<span class="add">+    results: dict[str, tuple[str, str]] = {}</span>
+<span class="add">+    acs_of: dict[str, list[str]] = {}</span>
+<span class="add">+    run_meta = &quot;&quot;</span>
+<span class="add">+    if kind == &quot;tests&quot;:</span>
+<span class="add">+        if scope == COMMON:  # a shared part: every acceptance test may depend on it</span>
+<span class="add">+            texts = [</span>
+<span class="add">+                new if f.relative_to(root).as_posix() == target else f.read_text(encoding=&quot;utf-8&quot;)</span>
+<span class="add">+                for f in sorted((root / TESTS).glob(&quot;**/*.py&quot;))</span>
+<span class="add">+            ]</span>
+<span class="add">+            if not (root / target).exists():</span>
+<span class="add">+                texts.append(new)</span>
+<span class="add">+        else:</span>
+<span class="add">+            texts = [new]</span>
+<span class="add">+        defined = list(dict.fromkeys(n for t in texts for n in TEST_DEF.findall(t)))</span>
+<span class="add">+        for name in defined:</span>
+<span class="add">+            acs_of[name] = [i for i, c in criteria_now.items() if name in (c.get(&quot;tests&quot;) or [])]</span>
+<span class="add">+        ran = (</span>
+<span class="add">+            defined</span>
+<span class="add">+            if scope == COMMON</span>
+<span class="add">+            else [n for n in defined if any(family(i) == scope for i in acs_of[n])]</span>
+<span class="add">+        )</span>
+<span class="add">+        if ran:</span>
+<span class="add">+            started = datetime.datetime.now(datetime.UTC).strftime(&quot;%Y-%m-%d %H:%M UTC&quot;)</span>
+<span class="add">+            nodes = [TESTS.rstrip(&quot;/&quot;)] if scope == COMMON else [f&quot;{target}::{n}&quot; for n in ran]</span>
+<span class="add">+            results, problem, seconds = run_tests(root, target, new, ran, nodes)</span>
+<span class="add">+            if problem:</span>
+<span class="add">+                decide(</span>
+<span class="add">+                    &quot;deny&quot;,</span>
+<span class="add">+                    f&quot;The acceptance tests of this edit could not be run, so the human could not &quot;</span>
+<span class="add">+                    f&quot;see their results ({problem}). Fix the cause before asking for approval; &quot;</span>
+<span class="add">+                    &quot;if it lies outside the test file (the environment or the data), tell the &quot;</span>
+<span class="add">+                    &quot;human instead of working around it.&quot;,</span>
+<span class="add">+                )</span>
+<span class="add">+            blocked = [n for n in ran if GUARD_MARK in results[n][1]]</span>
+<span class="add">+            if blocked:</span>
+<span class="add">+                decide(</span>
+<span class="add">+                    &quot;deny&quot;,</span>
+<span class="add">+                    &quot;These acceptance tests tried to read files outside the test run (in the &quot;</span>
+<span class="add">+                    &quot;project or the home directory) or to start a program, which acceptance &quot;</span>
+<span class="add">+                    f&quot;tests must not do: {&#x27;, &#x27;.join(blocked)}. They must use only the dummy data &quot;</span>
+<span class="add">+                    &quot;they make themselves.&quot;,</span>
+<span class="add">+                )</span>
+<span class="add">+            not_run = [n for n in ran if results[n][0] in (&quot;skipped&quot;, &quot;missing&quot;)]</span>
+<span class="add">+            if not_run:</span>
+<span class="add">+                details = &quot;; &quot;.join(</span>
+<span class="add">+                    f&quot;{n}: {results[n][0]} {results[n][1][:200]}&quot;.strip() for n in not_run</span>
+<span class="add">+                )</span>
+<span class="add">+                decide(</span>
+<span class="add">+                    &quot;deny&quot;,</span>
+<span class="add">+                    &quot;These acceptance tests were skipped or did not run after the edit, and a &quot;</span>
+<span class="add">+                    f&quot;human must not approve tests that never ran: {details}. Acceptance tests &quot;</span>
+<span class="add">+                    &quot;make their own dummy data and must not depend on real data; if a test &quot;</span>
+<span class="add">+                    &quot;cannot run for a reason outside the test file, tell the human instead of &quot;</span>
+<span class="add">+                    &quot;working around it.&quot;,</span>
+<span class="add">+                )</span>
+<span class="add">+            run_meta = (</span>
+<span class="add">+                f&quot;変更後のテストを、承認を求める前に hook が実行した結果です（{started}、&quot;</span>
+<span class="add">+                f&quot;{seconds:.0f} 秒）。実装は現在の &lt;code&gt;src/&lt;/code&gt;、データはテストが作る&quot;</span>
+<span class="add">+                &quot;ダミーデータです（実データは読ませていません）。失敗したテストも拒否せずに、&quot;</span>
+<span class="add">+                &quot;結果をそのまま示しています。&quot;</span>
+<span class="add">+            )</span>
+<span class="add">+</span>
+<span class="">     # --- the documents ---</span>
+<span class="">     added = sum(s[&quot;added&quot;] for s in sections)</span>
+<span class="">     removed = sum(s[&quot;removed&quot;] for s in sections)</span>
+<span class="del">-    sha = hashlib.sha256(new.encode(&quot;utf-8&quot;)).hexdigest()</span>
+<span class="">     now = datetime.datetime.now(datetime.UTC).strftime(&quot;%Y-%m-%dT%H:%M:%SZ&quot;)</span>
+<span class="">     stamp = now.replace(&quot;:&quot;, &quot;&quot;).replace(&quot;-&quot;, &quot;&quot;)</span>
+<span class="">     slug = re.sub(r&quot;[^A-Za-z0-9]+&quot;, &quot;-&quot;, target).strip(&quot;-&quot;)</span>
+<span class="hunk">@@ -543,7 +879,14 @@</span>
+<span class="">                 )</span>
+<span class="">         return out</span>
+<span class=""> </span>
+<span class="del">-    def base(heading: str, subset: list[dict], text: str, box: str, children: str = &quot;&quot;) -&gt; dict:</span>
+<span class="add">+    def base(</span>
+<span class="add">+        heading: str,</span>
+<span class="add">+        subset: list[dict],</span>
+<span class="add">+        text: str,</span>
+<span class="add">+        box: str,</span>
+<span class="add">+        children: str = &quot;&quot;,</span>
+<span class="add">+        tests: list[str] | None = None,</span>
+<span class="add">+    ) -&gt; dict:</span>
+<span class="">         a = sum(s[&quot;added&quot;] for s in subset)</span>
+<span class="">         r = sum(s[&quot;removed&quot;] for s in subset)</span>
+<span class="">         rows = [</span>
+<span class="hunk">@@ -552,7 +895,15 @@</span>
+<span class="">             (&quot;変更の規模&quot;, f&quot;追加 {a} 行・削除 {r} 行、変更箇所 {len(subset)} か所&quot;),</span>
+<span class="">             (&quot;理由&quot;, esc(reason)),</span>
+<span class="">         ]</span>
+<span class="add">+        shown_tests = ran if tests is None else tests</span>
+<span class="add">+        if kind == &quot;tests&quot;:</span>
+<span class="add">+            rows.append(</span>
+<span class="add">+                (&quot;受け入れテストの結果&quot;, html.escape(tally(results, shown_tests) or &quot;実行なし&quot;))</span>
+<span class="add">+            )</span>
+<span class="">         return {</span>
+<span class="add">+            &quot;results&quot;: (</span>
+<span class="add">+                results_html(results, shown_tests, acs_of, run_meta) if kind == &quot;tests&quot; else &quot;&quot;</span>
+<span class="add">+            ),</span>
+<span class="">             &quot;heading&quot;: heading,</span>
+<span class="">             &quot;summary&quot;: text,</span>
+<span class="">             &quot;rows&quot;: rows,</span>
+<span class="hunk">@@ -597,6 +948,7 @@</span>
+<span class="">                         subset,</span>
+<span class="">                         text,</span>
+<span class="">                         parent_link + ac_box(child, criterion(child), box_label),</span>
+<span class="add">+                        tests=[n for n in ran if child in acs_of.get(n, [])],</span>
+<span class="">                     )</span>
+<span class="">                 )</span>
+<span class="">                 a = sum(s[&quot;added&quot;] for s in subset)</span>
+<span class="hunk">@@ -640,8 +992,9 @@</span>
+<span class="">     (root / DOC_DIR).mkdir(parents=True, exist_ok=True)</span>
+<span class="">     for path, text in docs.items():</span>
+<span class="">         (root / path).write_text(text, encoding=&quot;utf-8&quot;)</span>
+<span class="del">-    review = {</span>
+<span class="add">+    review: dict = {</span>
+<span class="">         &quot;kind&quot;: &quot;review&quot;,</span>
+<span class="add">+        &quot;stage&quot;: &quot;preview&quot;,</span>
+<span class="">         &quot;created&quot;: now,</span>
+<span class="">         &quot;target&quot;: target,</span>
+<span class="">         &quot;request_line&quot;: line,</span>
+<span class="hunk">@@ -654,24 +1007,37 @@</span>
+<span class="">         &quot;removed_lines&quot;: removed,</span>
+<span class="">         &quot;places&quot;: places,</span>
+<span class="">     }</span>
+<span class="del">-    with (root / LOG).open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as log:</span>
+<span class="del">-        log.write(json.dumps(review, ensure_ascii=False) + &quot;\n&quot;)</span>
+<span class="add">+    if kind == &quot;tests&quot;:</span>
+<span class="add">+        review[&quot;test_results&quot;] = {n: results[n][0] for n in ran}</span>
+<span class=""> </span>
+<span class="">     def clip(text: str) -&gt; str:</span>
+<span class="">         return text if len(text) &lt;= PROMPT_TEXT_LIMIT else text[:PROMPT_TEXT_LIMIT] + &quot;…&quot;</span>
+<span class=""> </span>
+<span class="">     shown = &quot;、&quot;.join(places[:5]) + (f&quot; ほか {len(places) - 5} か所&quot; if len(places) &gt; 5 else &quot;&quot;)</span>
+<span class="del">-    decide(</span>
+<span class="del">-        &quot;ask&quot;,</span>
+<span class="add">+    test_line = &quot;&quot;</span>
+<span class="add">+    if kind == &quot;tests&quot;:</span>
+<span class="add">+        bad = [n for n in ran if results[n][0] in (&quot;failed&quot;, &quot;error&quot;)]</span>
+<span class="add">+        test_line = (</span>
+<span class="add">+            f&quot;受け入れテスト（変更後のテストを hook が実行）: {tally(results, ran) or &#x27;実行なし&#x27;}&quot;</span>
+<span class="add">+            + (f&quot;。失敗: {clip(&#x27;、&#x27;.join(bad))}&quot; if bad else &quot;&quot;)</span>
+<span class="add">+            + &quot;\n&quot;</span>
+<span class="add">+        )</span>
+<span class="add">+    message = (</span>
+<span class="">         f&quot;タスク: {clip(task)}\n&quot;</span>
+<span class="">         f&quot;変更: {what}: {target}&quot; + (f&quot;（対象: {scope_text}）&quot; if scope_text else &quot;&quot;) + &quot;\n&quot;</span>
+<span class="">         f&quot;概要: {clip(summary)}\n&quot;</span>
+<span class="">         f&quot;理由: {clip(reason)}\n&quot;</span>
+<span class="">         f&quot;規模: 追加 {added} 行・削除 {removed} 行、変更箇所 {len(places)} か所（{shown}）\n&quot;</span>
+<span class="del">-        f&quot;文書: {main_doc}&quot;</span>
+<span class="add">+        + test_line</span>
+<span class="add">+        + f&quot;文書: {main_doc}&quot;</span>
+<span class="">         + (f&quot;\n子の AC の文書: {len(child_docs)} 件（総括文書から開けます）&quot; if child_docs else &quot;&quot;)</span>
+<span class="del">-        + f&quot;\n（{LOG} の {line} 行目の依頼。記録済み）&quot;,</span>
+<span class="add">+        + f&quot;\n（{LOG} の {line} 行目の依頼。書き込みの内容がこの事前確認と同じかを&quot;</span>
+<span class="add">+        &quot;、hook が確かめる）&quot;</span>
+<span class="">     )</span>
+<span class="add">+    review[&quot;message&quot;] = message</span>
+<span class="add">+    with (root / LOG).open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as log:</span>
+<span class="add">+        log.write(json.dumps(review, ensure_ascii=False) + &quot;\n&quot;)</span>
+<span class="add">+    print(f&quot;【承認を求める変更提案】\n{message}&quot;)</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class=""> if __name__ == &quot;__main__&quot;:</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-23T00:03:46Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 13 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>a7b29ba8c99f52ce747d73a45b143d3c44b5006545f6643a1135e0c69f7e4188</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>
