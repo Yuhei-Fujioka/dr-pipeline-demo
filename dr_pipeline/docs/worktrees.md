@@ -2,7 +2,7 @@
 
 worktree は、同じリポジトリの別のブランチを、別のフォルダーに同時に取り出す git の機能。複数の Claude に別々の作業を並行で任せても、互いのファイルを上書きしない。公式文書: https://code.claude.com/docs/ja/worktrees
 
-**worktree の作成、コミット、片付けは Claude とスクリプトがコンテナの中で行い、人は main への取り込みを承認する**。履歴は `/workspace/.git` の 1 か所だけにあり、Mac とコンテナで別々に管理するものはない。
+**worktree の作成、コミット、pull request の作成、CI の確認、片付けは Claude とスクリプトがコンテナの中で行い、人は GitHub の画面で差分を見て Merge を押す**。履歴は `/workspace/.git` の 1 か所だけにあり、Mac とコンテナで別々に管理するものはない。
 
 ## 最初に 1 回だけ (人が Mac で行う。2026-12-29 に反映済み)
 
@@ -57,21 +57,42 @@ devcontainer exec --workspace-folder . bash scripts/worktree.sh fix-splits      
 | ブランチを作る、コミットする | 自由 | 元に戻せる |
 | main の変更を作業ブランチに取り込む、衝突を直す | 自由 | 元に戻せる。保護されたファイルで衝突したら、人が決める |
 | 変更の残っていない worktree と、取り込み済みのブランチの削除 | 自由 | 残っている変更があれば git が止める |
-| main への取り込み (`git -C /workspace merge worktree-<名前>`) | 承認 | 全員の出発点が変わる |
+| pull request の作成と更新、CI の結果の確認と再実行 | 自由 | main は変わらない。閉じれば元に戻せる |
+| main への取り込み (Merge) | 人だけ | 全員の出発点が変わる。Claude の `gh pr merge` は規則と hook が止める |
+| main への直接の push | 禁止 | GitHub の規則も拒否する。検査とレビューを飛ばせるため |
+| `.github/` の変更 (CI と main の規則) | 承認 | 検査を減らせる |
+| ほかのリポジトリへの `gh`、リポジトリの設定・鍵・secret の変更 | 禁止 | `gh` は人のアカウントで動くため、`guard-github.py` が止める |
 | 変更の残る worktree や、取り込んでいないブランチの削除 (`--force`、`git branch -D`) | 承認 | 作業が消える |
 | `git restore`、`git stash drop`、`git stash clear` | 承認 | コミットしていない変更が消える |
-| main と作業ブランチの push | 自由 (2026-12-29 に反映済み) | 取り込みの時点で人が承認している。強制 push を禁止しているので、履歴は消えない |
+| 作業ブランチの push | 自由 | 強制 push を禁止しているので、履歴は消えない |
 | リモートのブランチの削除、`--no-verify` | 承認 | 他の人の作業が消える。検査を飛ばせる |
 | 強制 push、`git reset --hard`、`git clean`、`git checkout --` | 禁止 | 履歴やコミットしていない変更が消える |
 | `git add -f` | 禁止 | `.gitignore` を無視して患者データをコミットできる |
 
-規則の限界: 権限の規則はコマンドの文字列を見るだけなので、書き方を変えるとすり抜ける。GitHub を使うなら、main を確実に守るにはブランチ保護が要る (非公開のリポジトリでは有料のプラン)。
+規則の限界: 権限の規則はコマンドの文字列を見るだけなので、書き方を変えるとすり抜ける。main は GitHub の規則 (ruleset) が守る。この規則は、無料のプランでは公開のリポジトリだけで使える。
 
 ### 流れ
 
 1. Claude が worktree で変更し、`scripts/check.sh` と、別の Claude のレビュー (`reviewer` か `/code-review`) を通して、コミットする。
-2. Claude が、目的、確かめたことと結果、確かめていないこと、保護されたファイルの変更の有無を示し、取り込みを実行する。承認画面が出て、人が決める。
-3. Claude を終えると、スクリプトが worktree とブランチを片付ける。
+2. Claude がブランチを push し、pull request を作る。本文に、目的、確かめたことと結果、確かめていないこと、保護されたファイルの変更の有無を書く。
+   ```
+   git push origin worktree-<名前>
+   gh pr create --base main --head worktree-<名前> --title "…" --body "…"
+   ```
+3. CI が動く。Claude が結果を待ち、失敗したら記録を見て直し、同じブランチに push する。3 回直しても通らなければ、状況を人に示して止まる。
+   ```
+   gh pr checks <番号> --watch
+   gh run view <run の番号> --log-failed
+   ```
+4. CI が通ったら、Claude が URL を示す。人が差分を見て、**Merge** を押す。直してほしい点は、pull request のコメントか会話で伝える。
+5. main でも CI が動く (並行した作業を合わせた結果を確かめるため)。人から「マージした」と聞いたら、Claude が元のフォルダーで `git pull --ff-only origin main` を実行し、main の CI の結果を確かめ、worktree とブランチを消す。`scripts/worktree.sh` で始めた会話では、Claude を終えたときにスクリプトが main を更新して片付ける。
+
+### CI と main の規則
+
+- CI は `.github/workflows/ci.yml`。手元と同じ `scripts/setup-dev-env.sh` と `scripts/check.sh` を、pull request ごとと main で動かす。検査を足すときは `check.sh` に足せば、手元と CI の両方に効く。外部の action は checkout だけで、コミットの SHA で固定する。権限は読み取りだけで、secret は使わない。
+- main の規則は `.github/rulesets/main.json`。pull request が必須、CI のジョブ `check` の合格が必須、強制 push と削除は禁止、例外なし (管理者も)。GitHub の設定が実体で、ファイルを変えても自動では反映されない。変えるときは、Settings → Rules → Rulesets も人が直す。
+- 必要な承認は 0 件。自分の pull request は自分で承認できず、1 人では 1 件以上にするとマージできなくなるため。2 人目が加わったら `required_approving_review_count` を 1 にする。
+- 患者データや論文など、`.gitignore` にあるファイルが git に入っていれば、`check.sh` が失敗する。ただし push した時点で公開されるので、push の前に手元で通すことが前提。
 
 ### 根拠 (2026-12-28 に確認、29 日に追加)
 

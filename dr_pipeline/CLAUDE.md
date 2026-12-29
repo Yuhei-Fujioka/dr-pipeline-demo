@@ -18,7 +18,7 @@ drug repositioning pipeline のデモを構築し、AI Agent を活用して半�
 
 Claude は必ずこのフォルダー (`/workspace/dr_pipeline`、worktree ではその中の `dr_pipeline/`) で始める。git のルート `/workspace` で始めると、権限の規則も hook もこの文書も読み込まれない。
 
-`uv` がないとき (コンテナを作り直した後など) は `bash scripts/setup-dev-env.sh`。道具や依存関係を足すときの決まりは `docs/dev-environment.md`。main に取り込んだ後と、main にコミットした後は、続けて `git push origin main` を実行する (origin がない間はしない)。
+`uv` がないとき (コンテナを作り直した後など) は `bash scripts/setup-dev-env.sh`。道具や依存関係を足すときの決まりは `docs/dev-environment.md`。main への変更は、すべて pull request で行う。作業ブランチを push し、`gh pr create` で作り、CI の結果を確かめて失敗を直すまでを Claude が行い、Merge は人が GitHub の画面で押す。手順は `docs/worktrees.md` の「流れ」。リポジトリは公開なので、個人情報や患者データをコミット、pull request、コメントに書かない。
 
 ```
 bash scripts/check.sh      # format・lint・テスト。作業を終える前に必ず通す (Stop hook も実行する)
@@ -27,7 +27,7 @@ uv run pytest tests/test_icd.py::test_collapse_keeps_only_agreeing_levels   # �
 
 データセットの作り方は `build-pretrain-dataset` skill、変更の確認は `verify` skill。
 
-並行の作業は git の worktree で行う。会話の途中で移る (`EnterWorktree`)、サブエージェントを `isolation: worktree` で動かす、`bash scripts/worktree.sh <名前>` で新しい会話を始める、のどれでもよい。前の 2 つは worktree のルートで始まるので、コマンドは `dr_pipeline/` で実行する。`claude -w` は使わない (権限の規則と hook が読み込まれない)。コミットは Claude が行い、main への取り込みは承認画面で人が決める。保護されたファイルはサブエージェントでは変えられないので、元の会話で変える。手順は `docs/worktrees.md`。
+並行の作業は git の worktree で行う。会話の途中で移る (`EnterWorktree`)、サブエージェントを `isolation: worktree` で動かす、`bash scripts/worktree.sh <名前>` で新しい会話を始める、のどれでもよい。前の 2 つは worktree のルートで始まるので、コマンドは `dr_pipeline/` で実行する。`claude -w` は使わない (権限の規則と hook が読み込まれない)。コミットと pull request の作成は Claude が行い、main への取り込みは人が決める。保護されたファイルはサブエージェントでは変えられないので、元の会話で変える。手順は `docs/worktrees.md`。
 
 次をすべて満たすときは、人に頼まれなくても、サブエージェントを `isolation: worktree` で並列に動かしてよい (人が決定、2026-12-29)。
 
@@ -35,7 +35,7 @@ uv run pytest tests/test_icd.py::test_collapse_keeps_only_agreeing_levels   # �
 - それぞれの作業がある程度大きい。数分で終わる修正は、分けずに元の会話で行う。
 - 保護されたファイルの変更を含まない。
 
-同時に動かすのは 3 つまで。始める前に、分け方を 1〜2 文で人に知らせる (返事は待たない)。終わったら、元の会話が差分と検査の結果を確かめ、`git merge worktree-<名前1> worktree-<名前2> …` の 1 回で main に取り込む (承認画面も 1 回)。衝突したら取り込みを中止し、1 つずつ取り込む。その後 `scripts/check.sh` を通し、worktree とブランチを消す。
+同時に動かすのは 3 つまで。始める前に、分け方を 1〜2 文で人に知らせる (返事は待たない)。終わったら、元の会話が差分と検査の結果を確かめ、作業ごとに pull request を作り、CI が通ってから URL をまとめて人に示す。マージの後に main の CI を確かめ、worktree とブランチを消す。
 
 ## データの置き場 (`data/`)
 
@@ -110,7 +110,7 @@ hook・受け入れテスト・受け入れ基準を禁止ではなく承認制�
 
 ### 人に承認を求めるとき (保護されたファイルに限らない)
 
-- **人の操作はなるべく 1 回にまとめる** (人の要望、2026-12-29)。保護されたファイルを 2 つ以上変えるときや、`settings.json` も変えるときは、1 つずつ承認を求めず、全部を試してから `proposals/<日付>-<名前>/` に変更後のファイルと `apply.sh` を置き、人に `apply.sh` を 1 回実行してもらう。提案文には、変更ごとにタスク名・対象・概要・理由・詳細レポート (`--preview` で作る) を並べる。1 ファイルだけなら上の手順でよい。
+- **人の操作はなるべく 1 回にまとめる** (人の要望、2026-12-29)。保護されたファイルを 2 つ以上変えるときや、`settings.json` も変えるときは、1 つずつ承認を求めず、全部を試してから `proposals/<日付>-<名前>/` に変更後のファイルと `apply.sh` を置き、人に `apply.sh` を 1 回実行してもらう。main には直接 push できないので、`apply.sh` は作業ブランチでコミットし、取り込みは pull request で行う。提案文には、変更ごとにタスク名・対象・概要・理由・詳細レポート (`--preview` で作る) を並べる。1 ファイルだけなら上の手順でよい。
 - 1 つのメッセージで依頼する人の操作は 1 件だけ (上のまとめた適用は 1 件と数える)。今後の予定は「予定」と明記して分け、予定の項目に承認を求める書き方をしない。
 - 承認依頼は常に次の形で示す: 【承認を求める変更提案】タスク名／対象／概要／理由／規模／詳細レポートのパス (レポートがない種類の依頼では、その理由)。設定の適用を人に頼むときなど、書き込み以外の承認も同じ。
 - 承認画面が出る依頼では、提案の後に「直すべき点は、承認画面で No に移動して Tab を押すと、コメントを書いて送れる」と添える。承認画面が出るのは ask ルールのあるファイルだけで、それ以外の書き込みに「承認画面が出る」とは書かない。

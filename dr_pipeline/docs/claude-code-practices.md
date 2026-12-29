@@ -41,7 +41,9 @@ Claude Code の設定 (CLAUDE.md、`.claude/`、`REVIEW.md`、`scripts/check.sh`
 | 動作確認の skill を置く | R | `verify` |
 | 実装と別の Claude がレビューし、基準を `REVIEW.md` に短く書く | R | `reviewer` agent、`/code-review` |
 | Python は編集の直後に自動で整形する | C | `ruff.sh` |
-| 同じ失敗を記録し、仕組みに変える | R (マージ済み PR から探す) | PR がないので、`docs/human-intervention-log.md` で代える |
+| 同じ失敗を記録し、仕組みに変える | R (マージ済み PR から探す) | `docs/human-intervention-log.md` に記録する |
+| CI でも `check.sh` を実行し、マージの条件にする | R | `.github/workflows/ci.yml` と、main の規則 `.github/rulesets/main.json` (2026-12-29) |
+| マージは、ブランチ保護と、人が最後に決める | D, R | pull request を必須にし、人が Merge を押す (`docs/worktrees.md`) |
 
 ### 未対応 (採否は人が決める)
 
@@ -49,9 +51,7 @@ Claude Code の設定 (CLAUDE.md、`.claude/`、`REVIEW.md`、`scripts/check.sh`
 |---|---|---|
 | 新しいモデルに移ったら `/doctor prompt-audit` を実行する | R, D | 2026-12-28 に Opus 5.6 へ移ったが、まだ実行していない |
 | 手順は CLAUDE.md から skill か規則へ移す | D, R | CLAUDE.md の文字数の約 6 割が、保護されたファイルを変える手順と承認の求め方。`paths:` 付きの規則へ移せる |
-| CI でも `check.sh` を実行し、マージの条件にする | R | `.github/` がない。`check.sh` のコメントは CI で実行すると書いている。リモートと最初のコミットも、まだない |
-| CODEOWNERS とブランチの規則で、設定と受け入れテストに人のレビューを必須にする | R | GitHub に置いてから。書き込みごとの承認を減らす手段にもなる。非公開のリポジトリでは、無料プランだと使えない (2026-12-28 に料金表とプランの説明で確認) |
-| マージは、ブランチ保護と、承認する人が最後に決める | D, R | コミットは Claude に任せ、main への取り込みは人が承認する (`docs/worktrees.md`) |
+| CODEOWNERS で、設定と受け入れテストに人のレビューを必須にする | R | 2 人目が加わってから。自分の pull request は自分で承認できないため、1 人では使えない |
 | 並行の作業を worktree で分ける | D | 会話の途中での移動、サブエージェントの `isolation: worktree`、`scripts/worktree.sh` で使う。`claude -w` は、サブフォルダーの設定を読まないため使わない (`docs/worktrees.md`) |
 | `git restore`、`git stash drop`、`gh api *merge*` も deny にする | R | `settings.json` は変更禁止なので、`proposals/` に案を作り、人が反映する |
 | sandbox を有効にする | R | 未設定。Read の deny は、Python などで患者データを読むことまでは止められない。必要な `bwrap` と `socat` は入っている |

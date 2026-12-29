@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-github.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: .claude/hooks/guard-github.py</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>Claude がコマンドを実行する前に gh の呼び出しを探し、許可した操作（pull request の作成・更新、CI の結果の確認、issue、リポジトリの読み取り）だけを通す。ほかのリポジトリ、マージと承認、設定・鍵・secret の変更、サインイン情報の表示は拒否する。Python などのプログラムの中から gh を呼ぶことまでは防げないので、main の保護は GitHub 側の規則でも行う。</p>
+<table>
+<tr><th>タスク</th><td>Claude が使える gh の操作を、このリポジトリの日常の作業に限る hook の追加</td></tr>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-github.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 404 行・削除 0 行、変更箇所 12 か所</td></tr>
+<tr><th>理由</th><td>pull request の作成と CI の結果の確認のため、gh は人のアカウントでサインインする（人が決定、2026-12-29）。そのままだと Claude は、人のほかのリポジトリや、設定の変更、マージにも gh を使える。</td></tr>
+</table>
+</div>
+
+
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">（ファイル冒頭）</a> <span class="meta">+51 / −0</span></li>
+<li><a href="#s2">Command</a> <span class="meta">+6 / −0</span></li>
+<li><a href="#s3">body_end</a> <span class="meta">+14 / −0</span></li>
+<li><a href="#s4">closing</a> <span class="meta">+38 / −0</span></li>
+<li><a href="#s5">substitution</a> <span class="meta">+15 / −0</span></li>
+<li><a href="#s6">split</a> <span class="meta">+97 / −0</span></li>
+<li><a href="#s7">wrapped</a> <span class="meta">+16 / −0</span></li>
+<li><a href="#s8">calls</a> <span class="meta">+33 / −0</span></li>
+<li><a href="#s9">refusal</a> <span class="meta">+29 / −0</span></li>
+<li><a href="#s10">refused_call</a> <span class="meta">+49 / −0</span></li>
+<li><a href="#s11">refused_api</a> <span class="meta">+33 / −0</span></li>
+<li><a href="#s12">main</a> <span class="meta">+23 / −0</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>pull request の作成と CI の結果の確認のため、gh は人のアカウントでサインインする（人が決定、2026-12-29）。そのままだと Claude は、人のほかのリポジトリや、設定の変更、マージにも gh を使える。</p>
+<h3>根拠</h3><p>許可すべき 22 件と拒否すべき 59 件の書き方を tests/test_guard_github.py で確かめた。別の Claude のレビューで見つかった、すり抜ける書き方と誤って止める書き方も含む。これまでの会話で実際に使ったコマンド 1,076 件に当てて、誤って止めるものはなかった。本物の gh のサインインでは、まだ試していない。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 51 行・削除 0 行（変更後の行 1-51）</p>
+<div class="what"><p>目的、拒否するもの、防げない範囲の説明と、許可する gh の操作の一覧。一覧にない操作はすべて拒否する。</p></div>
+<details open><summary>差分（52 行）</summary>
+<pre><span class="hunk">@@ -0,0 +1,51 @@</span>
+<span class="add">+&quot;&quot;&quot;PreToolUse hook (Bash, which also covers Monitor commands): what Claude may do with `gh`.</span>
+<span class="add">+</span>
+<span class="add">+`gh` is signed in as the human, so it could reach every repository and every setting of that</span>
+<span class="add">+account. This hook lets Claude use it for the daily work on one repository only: the `origin` of</span>
+<span class="add">+this project. Listed commands pass (pull requests, CI results, issues, reading the repository);</span>
+<span class="add">+everything else is refused, in particular:</span>
+<span class="add">+</span>
+<span class="add">+- any other repository (--repo, GH_REPO, an address, a path of `gh api`);</span>
+<span class="add">+- merging and approving a pull request, which the human does on GitHub;</span>
+<span class="add">+- changing settings, rules, secrets or keys, and every `gh api` call that is not a read;</span>
+<span class="add">+- showing or reading the sign-in token.</span>
+<span class="add">+</span>
+<span class="add">+The command line is split the way the shell does it, so a commit message that mentions `gh` is</span>
+<span class="add">+not a call, while one inside `bash -c`, `$(...)` or after `xargs` is.</span>
+<span class="add">+</span>
+<span class="add">+Limits: this catches mistakes and careless commands, not a program written to get around it (a</span>
+<span class="add">+Python script that starts `gh`, a command name held in a variable). What must never happen to</span>
+<span class="add">+`main` is refused by GitHub itself (.github/rulesets/main.json).</span>
+<span class="add">+&quot;&quot;&quot;</span>
+<span class="add">+</span>
+<span class="add">+import json</span>
+<span class="add">+import os</span>
+<span class="add">+import re</span>
+<span class="add">+import subprocess</span>
+<span class="add">+import sys</span>
+<span class="add">+</span>
+<span class="add">+ALLOWED = {</span>
+<span class="add">+    &quot;pr&quot;: {&quot;checks&quot;, &quot;close&quot;, &quot;comment&quot;, &quot;create&quot;, &quot;diff&quot;, &quot;edit&quot;, &quot;list&quot;, &quot;ready&quot;, &quot;reopen&quot;}</span>
+<span class="add">+    | {&quot;status&quot;, &quot;update-branch&quot;, &quot;view&quot;},</span>
+<span class="add">+    &quot;run&quot;: {&quot;cancel&quot;, &quot;download&quot;, &quot;list&quot;, &quot;rerun&quot;, &quot;view&quot;, &quot;watch&quot;},</span>
+<span class="add">+    &quot;workflow&quot;: {&quot;list&quot;, &quot;view&quot;},</span>
+<span class="add">+    &quot;issue&quot;: {&quot;close&quot;, &quot;comment&quot;, &quot;create&quot;, &quot;edit&quot;, &quot;list&quot;, &quot;reopen&quot;, &quot;status&quot;, &quot;view&quot;},</span>
+<span class="add">+    &quot;label&quot;: {&quot;list&quot;},</span>
+<span class="add">+    &quot;repo&quot;: {&quot;view&quot;},</span>
+<span class="add">+    &quot;ruleset&quot;: {&quot;check&quot;, &quot;list&quot;, &quot;view&quot;},</span>
+<span class="add">+    &quot;auth&quot;: {&quot;status&quot;},</span>
+<span class="add">+}</span>
+<span class="add">+SHELLS = {&quot;bash&quot;, &quot;dash&quot;, &quot;sh&quot;, &quot;zsh&quot;}</span>
+<span class="add">+# Programs that run the command given in their arguments.</span>
+<span class="add">+WRAPPERS = {&quot;command&quot;, &quot;env&quot;, &quot;exec&quot;, &quot;find&quot;, &quot;nice&quot;, &quot;nohup&quot;, &quot;stdbuf&quot;, &quot;sudo&quot;, &quot;time&quot;}</span>
+<span class="add">+WRAPPERS |= {&quot;timeout&quot;, &quot;watch&quot;, &quot;xargs&quot;}</span>
+<span class="add">+KEYWORDS = {&quot;!&quot;, &quot;{&quot;, &quot;}&quot;, &quot;do&quot;, &quot;elif&quot;, &quot;else&quot;, &quot;if&quot;, &quot;then&quot;, &quot;until&quot;, &quot;while&quot;}</span>
+<span class="add">+GH_VARIABLES = {&quot;GH_CONFIG_DIR&quot;, &quot;GH_HOST&quot;, &quot;GH_REPO&quot;, &quot;GH_TOKEN&quot;, &quot;GITHUB_TOKEN&quot;}</span>
+<span class="add">+ASSIGNMENT = re.compile(r&quot;([A-Za-z_]\w*)=(.*)&quot;, re.DOTALL)</span>
+<span class="add">+ADDRESS = re.compile(r&quot;(?:https?://)?(?:www\.)?github\.com/([^/\s]+/[^/\s?#]+)\S*&quot;, re.IGNORECASE)</span>
+<span class="add">+API_VALUE_FLAGS = {&quot;-H&quot;, &quot;--header&quot;, &quot;-q&quot;, &quot;--jq&quot;, &quot;-t&quot;, &quot;--template&quot;, &quot;--cache&quot;, &quot;-p&quot;, &quot;--preview&quot;}</span>
+<span class="add">+API_FIELD_FLAGS = {&quot;-f&quot;, &quot;-F&quot;, &quot;--raw-field&quot;, &quot;--field&quot;, &quot;--input&quot;}</span>
+<span class="add">+HERE_DOCUMENT = re.compile(r&quot;&lt;&lt;(-?)[ \t]*(\\?)([&#x27;\&quot;]?)([^\s&#x27;\&quot;;&amp;|&lt;&gt;()]+)\3&quot;)</span>
+<span class="add">+UNKNOWN = &quot;\0&quot;  # stands for a value only the shell knows, such as the output of $(...)</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. Command</h3>
+<p class="meta">追加 6 行・削除 0 行（変更後の行 52-57）</p>
+<div class="what"><p>1 つのコマンドの単語と、ヒアドキュメントで渡される入力を持つ入れ物。</p></div>
+<details open><summary>差分（7 行）</summary>
+<pre><span class="hunk">@@ -0,0 +52,6 @@</span>
+<span class="add">+class Command:</span>
+<span class="add">+    def __init__(self) -&gt; None:</span>
+<span class="add">+        self.words: list[str] = []</span>
+<span class="add">+        self.stdin: list[str] = []  # here-documents</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s3">
+<h3>3. body_end</h3>
+<p class="meta">追加 14 行・削除 0 行（変更後の行 58-71）</p>
+<div class="what"><p>ヒアドキュメントの終わりを探す。本文に出てくる引用符や gh を、コマンドと間違えないため。</p></div>
+<details open><summary>差分（15 行）</summary>
+<pre><span class="hunk">@@ -0,0 +58,14 @@</span>
+<span class="add">+def body_end(text: str, i: int, name: str, tabs: bool) -&gt; tuple[str, int]:</span>
+<span class="add">+    &quot;&quot;&quot;The here-document that starts after the line break at `i`, and the index where it ends.&quot;&quot;&quot;</span>
+<span class="add">+    lines = []</span>
+<span class="add">+    while i + 1 &lt; len(text):</span>
+<span class="add">+        end = text.find(&quot;\n&quot;, i + 1)</span>
+<span class="add">+        end = len(text) if end &lt; 0 else end</span>
+<span class="add">+        line = text[i + 1 : end]</span>
+<span class="add">+        i = end</span>
+<span class="add">+        if (line.lstrip(&quot;\t&quot;) if tabs else line) == name:</span>
+<span class="add">+            break</span>
+<span class="add">+        lines.append(line)</span>
+<span class="add">+    return &quot;\n&quot;.join(lines), i</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s4">
+<h3>4. closing</h3>
+<p class="meta">追加 38 行・削除 0 行（変更後の行 72-109）</p>
+<div class="what"><p>`$(...)` の終わりの括弧を、引用符を考慮して探す。</p></div>
+<details open><summary>差分（39 行）</summary>
+<pre><span class="hunk">@@ -0,0 +72,38 @@</span>
+<span class="add">+def closing(text: str, i: int) -&gt; int:</span>
+<span class="add">+    &quot;&quot;&quot;The index of the parenthesis that closes the one before `i`.&quot;&quot;&quot;</span>
+<span class="add">+    depth = 1</span>
+<span class="add">+    documents = []</span>
+<span class="add">+    while i &lt; len(text):</span>
+<span class="add">+        c = text[i]</span>
+<span class="add">+        if c == &quot;\\&quot;:</span>
+<span class="add">+            i += 1</span>
+<span class="add">+        elif c == &quot;&#x27;&quot;:</span>
+<span class="add">+            i = text.index(&quot;&#x27;&quot;, i + 1)</span>
+<span class="add">+        elif c == &#x27;&quot;&#x27;:</span>
+<span class="add">+            i += 1</span>
+<span class="add">+            while text[i] != &#x27;&quot;&#x27;:</span>
+<span class="add">+                if text[i] == &quot;\\&quot;:</span>
+<span class="add">+                    i += 1</span>
+<span class="add">+                elif text.startswith(&quot;$(&quot;, i):</span>
+<span class="add">+                    i = closing(text, i + 2)</span>
+<span class="add">+                i += 1</span>
+<span class="add">+        elif text.startswith(&quot;&lt;&lt;&lt;&quot;, i):</span>
+<span class="add">+            i += 2</span>
+<span class="add">+        elif match := HERE_DOCUMENT.match(text, i):</span>
+<span class="add">+            documents.append((match[4], bool(match[1])))</span>
+<span class="add">+            i = match.end() - 1</span>
+<span class="add">+        elif c == &quot;\n&quot; and documents:</span>
+<span class="add">+            for name, tabs in documents:</span>
+<span class="add">+                i = body_end(text, i, name, tabs)[1]</span>
+<span class="add">+            documents = []</span>
+<span class="add">+            continue</span>
+<span class="add">+        elif c == &quot;(&quot;:</span>
+<span class="add">+            depth += 1</span>
+<span class="add">+        elif c == &quot;)&quot;:</span>
+<span class="add">+            depth -= 1</span>
+<span class="add">+            if depth == 0:</span>
+<span class="add">+                return i</span>
+<span class="add">+        i += 1</span>
+<span class="add">+    raise ValueError(&quot;a parenthesis is not closed&quot;)</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s5">
+<h3>5. substitution</h3>
+<p class="meta">追加 15 行・削除 0 行（変更後の行 110-124）</p>
+<div class="what"><p>`$(...)` とバッククォートの中のコマンドを取り出す。中で gh を呼ぶ書き方を見つけるため。</p></div>
+<details open><summary>差分（16 行）</summary>
+<pre><span class="hunk">@@ -0,0 +110,15 @@</span>
+<span class="add">+def substitution(text: str, i: int, found: list[Command]) -&gt; int:</span>
+<span class="add">+    &quot;&quot;&quot;If a command substitution starts at `i`, adds its commands and returns its last index.&quot;&quot;&quot;</span>
+<span class="add">+    if text.startswith(&quot;$(&quot;, i):</span>
+<span class="add">+        end = closing(text, i + 2)</span>
+<span class="add">+        found += split(text[i + 2 : end])</span>
+<span class="add">+        return end</span>
+<span class="add">+    if text[i] == &quot;`&quot;:</span>
+<span class="add">+        end = i + 1</span>
+<span class="add">+        while text[end] != &quot;`&quot;:</span>
+<span class="add">+            end += 2 if text[end] == &quot;\\&quot; else 1</span>
+<span class="add">+        found += split(text[i + 1 : end].replace(&quot;\\`&quot;, &quot;`&quot;))</span>
+<span class="add">+        return end</span>
+<span class="add">+    return -1</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s6">
+<h3>6. split</h3>
+<p class="meta">追加 97 行・削除 0 行（変更後の行 125-221）</p>
+<div class="what"><p>コマンド行をシェルと同じ規則で分ける。コミットの説明文に出てくる gh を、呼び出しと間違えないため。</p></div>
+<details><summary>差分（98 行）</summary>
+<pre><span class="hunk">@@ -0,0 +125,97 @@</span>
+<span class="add">+def split(text: str) -&gt; list[Command]:</span>
+<span class="add">+    &quot;&quot;&quot;The simple commands of a shell command line, including those in substitutions.&quot;&quot;&quot;</span>
+<span class="add">+    found: list[Command] = []</span>
+<span class="add">+    command = Command()</span>
+<span class="add">+    word: str | None = None</span>
+<span class="add">+    target = False  # the next word is the target of a redirection, not an argument</span>
+<span class="add">+    documents: list[tuple[str, bool, bool, Command]] = []  # here-documents whose text comes next</span>
+<span class="add">+    i = 0</span>
+<span class="add">+</span>
+<span class="add">+    def end_word() -&gt; None:</span>
+<span class="add">+        nonlocal word, target</span>
+<span class="add">+        if word is not None and not target:</span>
+<span class="add">+            command.words.append(word)</span>
+<span class="add">+        if word is not None:</span>
+<span class="add">+            target = False</span>
+<span class="add">+        word = None</span>
+<span class="add">+</span>
+<span class="add">+    def end_command() -&gt; None:</span>
+<span class="add">+        nonlocal command, target</span>
+<span class="add">+        end_word()</span>
+<span class="add">+        target = False</span>
+<span class="add">+        if command.words:</span>
+<span class="add">+            found.append(command)</span>
+<span class="add">+        command = Command()</span>
+<span class="add">+</span>
+<span class="add">+    while i &lt; len(text):</span>
+<span class="add">+        c = text[i]</span>
+<span class="add">+        if c == &quot;\\&quot;:</span>
+<span class="add">+            if text[i + 1 : i + 2] != &quot;\n&quot;:</span>
+<span class="add">+                word = (word or &quot;&quot;) + text[i + 1 : i + 2]</span>
+<span class="add">+            i += 1</span>
+<span class="add">+        elif c == &quot;&#x27;&quot;:</span>
+<span class="add">+            end = text.index(&quot;&#x27;&quot;, i + 1)</span>
+<span class="add">+            word = (word or &quot;&quot;) + text[i + 1 : end]</span>
+<span class="add">+            i = end</span>
+<span class="add">+        elif c == &#x27;&quot;&#x27;:</span>
+<span class="add">+            word = word or &quot;&quot;</span>
+<span class="add">+            i += 1</span>
+<span class="add">+            while text[i] != &#x27;&quot;&#x27;:</span>
+<span class="add">+                end = substitution(text, i, found)</span>
+<span class="add">+                if end &gt;= 0:</span>
+<span class="add">+                    word += UNKNOWN</span>
+<span class="add">+                    i = end</span>
+<span class="add">+                elif text[i] == &quot;\\&quot; and text[i + 1] in &#x27;&quot;\\$`\n&#x27;:</span>
+<span class="add">+                    word += text[i + 1].strip(&quot;\n&quot;)</span>
+<span class="add">+                    i += 1</span>
+<span class="add">+                else:</span>
+<span class="add">+                    word += text[i]</span>
+<span class="add">+                i += 1</span>
+<span class="add">+        elif (end := substitution(text, i, found)) &gt;= 0:</span>
+<span class="add">+            word = (word or &quot;&quot;) + UNKNOWN</span>
+<span class="add">+            i = end</span>
+<span class="add">+        elif c in &quot;&lt;&gt;&quot; and text[i + 1 : i + 2] == &quot;(&quot;:</span>
+<span class="add">+            end = closing(text, i + 2)</span>
+<span class="add">+            found += split(text[i + 2 : end])</span>
+<span class="add">+            word = (word or &quot;&quot;) + UNKNOWN</span>
+<span class="add">+            i = end</span>
+<span class="add">+        elif text.startswith(&quot;&lt;&lt;&quot;, i) and not text.startswith(&quot;&lt;&lt;&lt;&quot;, i):</span>
+<span class="add">+            end_word()</span>
+<span class="add">+            match = HERE_DOCUMENT.match(text, i)</span>
+<span class="add">+            if not match:</span>
+<span class="add">+                raise ValueError(&quot;a here-document has no name&quot;)</span>
+<span class="add">+            quoted = bool(match[2] or match[3])</span>
+<span class="add">+            documents.append((match[4], bool(match[1]), quoted, command))</span>
+<span class="add">+            i = match.end() - 1</span>
+<span class="add">+        elif c in &quot;&lt;&gt;&quot; or text.startswith(&quot;&amp;&gt;&quot;, i):</span>
+<span class="add">+            if word is not None and word.isdigit():</span>
+<span class="add">+                word = None</span>
+<span class="add">+            end_word()</span>
+<span class="add">+            i = re.compile(r&quot;&amp;?[&lt;&gt;]+[&amp;|]?&quot;).match(text, i).end() - 1</span>
+<span class="add">+            target = True</span>
+<span class="add">+        elif c in &quot; \t\r&quot;:</span>
+<span class="add">+            end_word()</span>
+<span class="add">+        elif c == &quot;#&quot; and word is None:</span>
+<span class="add">+            end = text.find(&quot;\n&quot;, i)</span>
+<span class="add">+            i = len(text) if end &lt; 0 else end - 1</span>
+<span class="add">+        elif c in &quot;\n;&amp;|()&quot;:</span>
+<span class="add">+            end_command()</span>
+<span class="add">+            if c == &quot;\n&quot;:</span>
+<span class="add">+                for name, tabs, quoted, reader in documents:</span>
+<span class="add">+                    body, i = body_end(text, i, name, tabs)</span>
+<span class="add">+                    reader.stdin.append(body)</span>
+<span class="add">+                    j = 0</span>
+<span class="add">+                    while not quoted and j &lt; len(body):</span>
+<span class="add">+                        if body[j] == &quot;\\&quot;:</span>
+<span class="add">+                            j += 1</span>
+<span class="add">+                        else:</span>
+<span class="add">+                            j = max(j, substitution(body, j, found))</span>
+<span class="add">+                        j += 1</span>
+<span class="add">+                documents = []</span>
+<span class="add">+        else:</span>
+<span class="add">+            word = (word or &quot;&quot;) + c</span>
+<span class="add">+        i += 1</span>
+<span class="add">+    end_command()</span>
+<span class="add">+    return found</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s7">
+<h3>7. wrapped</h3>
+<p class="meta">追加 16 行・削除 0 行（変更後の行 222-237）</p>
+<div class="what"><p>`timeout`、`xargs`、`find -exec` などが実行するプログラムを見つける。</p></div>
+<details open><summary>差分（17 行）</summary>
+<pre><span class="hunk">@@ -0,0 +222,16 @@</span>
+<span class="add">+def wrapped(words: list[str], start: int) -&gt; int:</span>
+<span class="add">+    &quot;&quot;&quot;The index of the program that the wrapper at `start` runs.&quot;&quot;&quot;</span>
+<span class="add">+    is_find = os.path.basename(words[start]) == &quot;find&quot;</span>
+<span class="add">+    for i in range(start + 1, len(words)):</span>
+<span class="add">+        word, before = words[i], words[i - 1]</span>
+<span class="add">+        if is_find:</span>
+<span class="add">+            if before in {&quot;-exec&quot;, &quot;-execdir&quot;, &quot;-ok&quot;, &quot;-okdir&quot;}:</span>
+<span class="add">+                return i</span>
+<span class="add">+        elif os.path.basename(word) in SHELLS | WRAPPERS | {&quot;gh&quot;, &quot;eval&quot;}:</span>
+<span class="add">+            return i</span>
+<span class="add">+        elif word[0:1] != &quot;-&quot; and not re.fullmatch(r&quot;[\d.]+\w?|\w+=.*&quot;, word, re.DOTALL):</span>
+<span class="add">+            if before[0:1] != &quot;-&quot;:  # otherwise it is probably the value of an option</span>
+<span class="add">+                return i</span>
+<span class="add">+    return start</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s8">
+<h3>8. calls</h3>
+<p class="meta">追加 33 行・削除 0 行（変更後の行 238-270）</p>
+<div class="what"><p>`bash -c`、`xargs`、`timeout` などの中で実行されるコマンドも取り出す。</p></div>
+<details open><summary>差分（34 行）</summary>
+<pre><span class="hunk">@@ -0,0 +238,33 @@</span>
+<span class="add">+def calls(text: str) -&gt; list[list[str]]:</span>
+<span class="add">+    &quot;&quot;&quot;Every simple command that runs, as its words, with wrappers and `bash -c` opened up.&quot;&quot;&quot;</span>
+<span class="add">+    result = []</span>
+<span class="add">+    for command in split(text):</span>
+<span class="add">+        words = command.words</span>
+<span class="add">+        while words and words[0] in KEYWORDS:</span>
+<span class="add">+            words = words[1:]</span>
+<span class="add">+        start = 0</span>
+<span class="add">+        while start &lt; len(words) and ASSIGNMENT.fullmatch(words[start]):</span>
+<span class="add">+            start += 1</span>
+<span class="add">+        result.append(words)</span>
+<span class="add">+        if start == len(words):</span>
+<span class="add">+            continue</span>
+<span class="add">+        while os.path.basename(words[start]) in WRAPPERS:</span>
+<span class="add">+            inner = wrapped(words, start)</span>
+<span class="add">+            if inner == start:</span>
+<span class="add">+                break</span>
+<span class="add">+            start = inner</span>
+<span class="add">+        name, args = os.path.basename(words[start]), words[start + 1 :]</span>
+<span class="add">+        if start:</span>
+<span class="add">+            result.append(words[start:])</span>
+<span class="add">+        if name == &quot;eval&quot;:</span>
+<span class="add">+            result += calls(&quot; &quot;.join(args))</span>
+<span class="add">+        elif name in SHELLS:</span>
+<span class="add">+            for option, value in zip(args, args[1:], strict=False):</span>
+<span class="add">+                if re.fullmatch(r&quot;-[a-z]*c[a-z]*&quot;, option):</span>
+<span class="add">+                    result += calls(value)</span>
+<span class="add">+                    break</span>
+<span class="add">+            for body in command.stdin:</span>
+<span class="add">+                result += calls(body)</span>
+<span class="add">+    return result</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s9">
+<h3>9. refusal</h3>
+<p class="meta">追加 29 行・削除 0 行（変更後の行 271-299）</p>
+<div class="what"><p>コマンド行全体を判定する。gh の環境変数の変更と、サインイン情報のフォルダーの利用も拒否する。解析できない gh のコマンドは拒否する。</p></div>
+<details open><summary>差分（30 行）</summary>
+<pre><span class="hunk">@@ -0,0 +271,29 @@</span>
+<span class="add">+def refusal(text: str, repository: str) -&gt; str | None:</span>
+<span class="add">+    &quot;&quot;&quot;Why the command line may not run, or None.&quot;&quot;&quot;</span>
+<span class="add">+    try:</span>
+<span class="add">+        commands = calls(text)</span>
+<span class="add">+    except (ValueError, IndexError, RecursionError) as error:</span>
+<span class="add">+        if re.search(r&quot;\bgh\b&quot;, text):</span>
+<span class="add">+            return f&quot;gh を含むコマンドを解析できない（{error}）。短く分けて書き直す。&quot;</span>
+<span class="add">+        return None</span>
+<span class="add">+</span>
+<span class="add">+    def other(name: str) -&gt; bool:</span>
+<span class="add">+        name = re.sub(r&quot;^(https?://)?(www\.)?github\.com/&quot;, &quot;&quot;, name, flags=re.IGNORECASE)</span>
+<span class="add">+        return name.removesuffix(&quot;.git&quot;).lower() != repository.lower()</span>
+<span class="add">+</span>
+<span class="add">+    for words in commands:</span>
+<span class="add">+        for word in words:</span>
+<span class="add">+            if not re.search(r&quot;\s&quot;, word) and re.search(r&quot;\.claude/gh(/|$)&quot;, word):</span>
+<span class="add">+                return &quot;gh のサインイン情報が入るフォルダーは使わない。&quot;</span>
+<span class="add">+            match = ASSIGNMENT.fullmatch(word)</span>
+<span class="add">+            if match and match[1] in GH_VARIABLES and (match[1] != &quot;GH_REPO&quot; or other(match[2])):</span>
+<span class="add">+                return f&quot;{match[1]} は変えない（gh の対象は {repository} だけ）。&quot;</span>
+<span class="add">+        if words and words[0] in {&quot;unset&quot;, &quot;env&quot;} and GH_VARIABLES &amp; set(words):</span>
+<span class="add">+            return f&quot;gh の環境変数は消さない（gh の対象は {repository} だけ）。&quot;</span>
+<span class="add">+        if words and os.path.basename(words[0]) == &quot;gh&quot;:</span>
+<span class="add">+            reason = refused_call(words[1:], repository, other)</span>
+<span class="add">+            if reason:</span>
+<span class="add">+                return reason</span>
+<span class="add">+    return None</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s10">
+<h3>10. refused_call</h3>
+<p class="meta">追加 49 行・削除 0 行（変更後の行 300-348）</p>
+<div class="what"><p>gh の呼び出し 1 つを判定する。対象のリポジトリ、許可した操作か、サインイン情報を表示しないかを確かめる。</p></div>
+<details open><summary>差分（50 行）</summary>
+<pre><span class="hunk">@@ -0,0 +300,49 @@</span>
+<span class="add">+def refused_call(args: list[str], repository: str, other) -&gt; str | None:</span>
+<span class="add">+    only = f&quot;gh の対象は {repository} だけ。&quot;</span>
+<span class="add">+    rest = []</span>
+<span class="add">+    i = 0</span>
+<span class="add">+    while i &lt; len(args):</span>
+<span class="add">+        match = re.fullmatch(r&quot;(?:-w*R=?|--repo=)(.+)&quot;, args[i], re.DOTALL)</span>
+<span class="add">+        if args[i] == &quot;--repo&quot; or re.fullmatch(r&quot;-w*R&quot;, args[i]):</span>
+<span class="add">+            i += 1</span>
+<span class="add">+            if i == len(args) or other(args[i]):</span>
+<span class="add">+                return only</span>
+<span class="add">+        elif match:</span>
+<span class="add">+            if other(match[1]):</span>
+<span class="add">+                return only</span>
+<span class="add">+        else:</span>
+<span class="add">+            rest.append(args[i])</span>
+<span class="add">+        i += 1</span>
+<span class="add">+    if not rest or rest[0] in {&quot;--version&quot;, &quot;version&quot;, &quot;help&quot;, &quot;--help&quot;}:</span>
+<span class="add">+        return None</span>
+<span class="add">+    if rest[-1] == &quot;--help&quot; and len(rest) &lt;= 3 and not any(a[0:1] == &quot;-&quot; for a in rest[:-1]):</span>
+<span class="add">+        return None</span>
+<span class="add">+    if any((match := ADDRESS.fullmatch(arg)) and other(match[1]) for arg in rest):</span>
+<span class="add">+        return only</span>
+<span class="add">+    if rest[0] == &quot;api&quot;:</span>
+<span class="add">+        return refused_api(rest[1:], repository)</span>
+<span class="add">+    group, name = rest[0], rest[1] if len(rest) &gt; 1 else &quot;&quot;</span>
+<span class="add">+    if (group, name) in {(&quot;pr&quot;, &quot;merge&quot;), (&quot;pr&quot;, &quot;review&quot;)}:</span>
+<span class="add">+        return &quot;マージと承認は人が GitHub の画面で行う。pull request の URL を人に示す。&quot;</span>
+<span class="add">+    if name not in ALLOWED.get(group, ()):</span>
+<span class="add">+        return (</span>
+<span class="add">+            f&quot;`gh {group} {name}` は許可した操作に含まれない。&quot;</span>
+<span class="add">+            &quot;必要なら、理由と GitHub の画面での手順を人に示す。&quot;</span>
+<span class="add">+        )</span>
+<span class="add">+    if group == &quot;auth&quot; and any(re.match(r&quot;--show-token|-[a-z]*t&quot;, arg) for arg in rest[2:]):</span>
+<span class="add">+        return &quot;サインイン情報は表示しない。&quot;</span>
+<span class="add">+    if (group, name) == (&quot;pr&quot;, &quot;close&quot;) and any(</span>
+<span class="add">+        re.match(r&quot;--delete-branch|-[a-z]*d&quot;, arg) for arg in rest[2:]</span>
+<span class="add">+    ):</span>
+<span class="add">+        return &quot;リモートのブランチは消さない（マージ後に GitHub が自動で消す）。&quot;</span>
+<span class="add">+    if group == &quot;repo&quot;:</span>
+<span class="add">+        # A name without an owner means the human&#x27;s own repository of that name.</span>
+<span class="add">+        valued = {&quot;-b&quot;, &quot;--branch&quot;, &quot;--json&quot;, &quot;-q&quot;, &quot;--jq&quot;, &quot;-t&quot;, &quot;--template&quot;}</span>
+<span class="add">+        for before, arg in zip(rest[1:], rest[2:], strict=False):</span>
+<span class="add">+            if arg[0:1] != &quot;-&quot; and before not in valued and other(arg):</span>
+<span class="add">+                return only</span>
+<span class="add">+    if group == &quot;ruleset&quot; and any(re.match(r&quot;--org|-[a-z]*o&quot;, arg) for arg in rest[2:]):</span>
+<span class="add">+        return only</span>
+<span class="add">+    return None</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s11">
+<h3>11. refused_api</h3>
+<p class="meta">追加 33 行・削除 0 行（変更後の行 349-381）</p>
+<div class="what"><p>`gh api` を、このリポジトリの読み取り (GET) だけに限る。</p></div>
+<details open><summary>差分（34 行）</summary>
+<pre><span class="hunk">@@ -0,0 +349,33 @@</span>
+<span class="add">+def refused_api(args: list[str], repository: str) -&gt; str | None:</span>
+<span class="add">+    method, fields, endpoints = None, False, []</span>
+<span class="add">+    i = 0</span>
+<span class="add">+    while i &lt; len(args):</span>
+<span class="add">+        name, _, value = args[i].partition(&quot;=&quot;)</span>
+<span class="add">+        if name in {&quot;-X&quot;, &quot;--method&quot;}:</span>
+<span class="add">+            if not value:</span>
+<span class="add">+                i += 1</span>
+<span class="add">+                value = args[i] if i &lt; len(args) else &quot;&quot;</span>
+<span class="add">+            method = value.upper()</span>
+<span class="add">+        elif re.match(r&quot;-X.&quot;, args[i]):</span>
+<span class="add">+            method = args[i][2:].upper()</span>
+<span class="add">+        elif re.match(r&quot;-i.&quot;, args[i]):</span>
+<span class="add">+            return &quot;`gh api` の短いオプションは、つなげずに分けて書く。&quot;</span>
+<span class="add">+        elif name in API_FIELD_FLAGS or re.match(r&quot;-[fF].&quot;, args[i]):</span>
+<span class="add">+            fields = True</span>
+<span class="add">+            i += args[i] in API_FIELD_FLAGS</span>
+<span class="add">+        elif args[i] in API_VALUE_FLAGS:</span>
+<span class="add">+            i += 1</span>
+<span class="add">+        elif name == &quot;--hostname&quot;:</span>
+<span class="add">+            return &quot;gh api の接続先は変えない。&quot;</span>
+<span class="add">+        elif not args[i].startswith(&quot;-&quot;):</span>
+<span class="add">+            endpoints.append(args[i])</span>
+<span class="add">+        i += 1</span>
+<span class="add">+    if (method or (&quot;POST&quot; if fields else &quot;GET&quot;)) != &quot;GET&quot;:</span>
+<span class="add">+        return &quot;`gh api` は読み取り (GET) だけに使う。変更は人が GitHub の画面で行う。&quot;</span>
+<span class="add">+    path = rf&quot;/?repos/({re.escape(repository)}|\{{owner\}}/\{{repo\}})([/?].*)?&quot;</span>
+<span class="add">+    for endpoint in endpoints:</span>
+<span class="add">+        if &quot;..&quot; in endpoint or not re.fullmatch(path, endpoint, re.IGNORECASE | re.DOTALL):</span>
+<span class="add">+            return f&quot;`gh api` で読むのは repos/{repository}/ の下だけ。&quot;</span>
+<span class="add">+    return None</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s12">
+<h3>12. main</h3>
+<p class="meta">追加 23 行・削除 0 行（変更後の行 382-404）</p>
+<div class="what"><p>hook の入力を受け取り、対象のリポジトリを origin の設定から決めて、拒否するときだけ理由を返す。</p></div>
+<details open><summary>差分（24 行）</summary>
+<pre><span class="hunk">@@ -0,0 +382,23 @@</span>
+<span class="add">+def main() -&gt; None:</span>
+<span class="add">+    text = json.load(sys.stdin).get(&quot;tool_input&quot;, {}).get(&quot;command&quot;, &quot;&quot;)</span>
+<span class="add">+    if not re.search(r&quot;\bgh\b|GH_|GITHUB_TOKEN&quot;, text):</span>
+<span class="add">+        return</span>
+<span class="add">+    url = subprocess.run(</span>
+<span class="add">+        [&quot;git&quot;, &quot;config&quot;, &quot;--get&quot;, &quot;remote.origin.url&quot;],</span>
+<span class="add">+        cwd=os.environ.get(&quot;CLAUDE_PROJECT_DIR&quot;) or None,</span>
+<span class="add">+        capture_output=True,</span>
+<span class="add">+        text=True,</span>
+<span class="add">+    ).stdout.strip()</span>
+<span class="add">+    match = re.fullmatch(r&quot;(?:https://github\.com/|git@github\.com:)([^/]+/[^/]+?)(?:\.git)?&quot;, url)</span>
+<span class="add">+    reason = refusal(text, match[1] if match else UNKNOWN)</span>
+<span class="add">+    if reason:</span>
+<span class="add">+        output = {</span>
+<span class="add">+            &quot;hookEventName&quot;: &quot;PreToolUse&quot;,</span>
+<span class="add">+            &quot;permissionDecision&quot;: &quot;deny&quot;,</span>
+<span class="add">+            &quot;permissionDecisionReason&quot;: f&quot;{reason} 別の書き方で同じことをしない。&quot;,</span>
+<span class="add">+        }</span>
+<span class="add">+        print(json.dumps({&quot;hookSpecificOutput&quot;: output}, ensure_ascii=False))</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class="add">+if __name__ == &quot;__main__&quot;:</span>
+<span class="add">+    main()</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-29T09:23:47Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 85 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>c618ea527e7eccd50d0be8f3738e7ce8224a6326ee4ac416f2f49ab56232d934</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

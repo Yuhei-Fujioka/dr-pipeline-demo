@@ -30,7 +30,8 @@ devcontainer exec --workspace-folder . claude --continue   # 直前の会話の�
 | ソース、文書、データ (`data/`)、`.venv` | Mac のフォルダー (`/workspace` に接続) | 残る |
 | Claude Code の設定、会話の記録、Memory | Docker Volume (`/home/vscode/.claude`) | 残る。Memory は git のリポジトリごとなので、`/workspace` と `dr_pipeline` のどちらで始めても同じ |
 | Claude Code 本体 | コンテナ | `postCreateCommand` が入れ直す |
-| `uv` | コンテナ (`~/.local/bin`) | 消える。`scripts/setup-dev-env.sh` が入れ直す |
+| `uv`、`gh` | コンテナ (`~/.local/bin`) | 消える。`scripts/setup-dev-env.sh` が入れ直す |
+| GitHub のサインイン情報 (`gh`)、push 用の鍵 | Docker Volume (`/home/vscode/.claude/gh`、`/home/vscode/.claude/github-deploy`) | 残る |
 | `jq`、`git`、`curl`、Python 3.12 など | コンテナのイメージ | イメージに含まれる |
 
 ## 依存関係の決まり
@@ -43,8 +44,11 @@ devcontainer exec --workspace-folder . claude --continue   # 直前の会話の�
 ## git
 
 - リポジトリのルートは `/workspace`。`.gitignore` はそこに 1 つだけ置く。
-- コミット、worktree、push は Claude に任せ、main への取り込みは人が承認する (`docs/worktrees.md`)。
-- GitHub への認証は deploy key (このリポジトリだけに使える SSH の鍵) を使う。`proposals/2026-12-29-github/apply.sh` が作り、秘密鍵は Docker Volume の `/home/vscode/.claude/github-deploy/` に置く。コンテナを作り直しても残る。Claude に使わせる設定は `.claude/settings.json` の `env` (`GIT_SSH_COMMAND` など)。
-  - 選んだ理由 (2026-12-29 に GitHub の文書を確認): 1 つのリポジトリだけに絞れ、期限がなく、秘密鍵を人が扱わずに済む。期限がないので、使わなくなったら GitHub の Settings → Deploy keys で消す。
-  - GitHub App は、GitHub が長く続く連携に勧める方法。1 時間で切れる token を使えるが、それを作る秘密鍵を結局コンテナに置き、準備も多い。pull request や複数のリポジトリを扱うようになったら検討する。
-  - fine-grained token は期限の更新が要り、値を人が貼り付ける。`gh auth login` は、1 つのリポジトリに絞れるかを文書で確認できなかった。classic token は、アクセスできる全リポジトリに効くので使わない。
+- コミット、worktree、push、pull request の作成は Claude に任せ、main への取り込みは人が GitHub の画面で行う (`docs/worktrees.md`)。
+- コミットのメールアドレスは GitHub の no-reply アドレスにする (`.claude/settings.json` の `env`)。リポジトリは公開なので、個人のアドレスを載せないため。Merge で作られるコミットには、GitHub の Settings → Emails の「Keep my email addresses private」が効く。
+- push の認証は deploy key (このリポジトリだけに使える SSH の鍵) を使う。`proposals/2026-12-29-github/apply.sh` が作り、秘密鍵は Docker Volume の `/home/vscode/.claude/github-deploy/` に置く。コンテナを作り直しても残る。Claude に使わせる設定は `.claude/settings.json` の `env` (`GIT_SSH_COMMAND` など)。
+  - 選んだ理由 (2026-12-29 に GitHub の文書を確認): 1 つのリポジトリだけに絞れ、期限がなく、秘密鍵を人が扱わずに済む。期限がないので、使わなくなったら GitHub の Settings → Deploy keys で消す。**リポジトリを消す前にも、先に消す**。登録が残ると、同じ鍵を新しいリポジトリに登録できない (2026-12-29 に発生)。
+  - 鍵の作成・差し替え・削除は人が行う。Claude は、必要なときに理由とコマンドを示す。
+  - GitHub App は、GitHub が長く続く連携に勧める方法。1 時間で切れる token を使えるが、それを作る秘密鍵を結局コンテナに置き、準備も多い。複数のリポジトリで Agent を動かすようになったら検討する。
+  - fine-grained token は期限の更新が要り、値を人が貼り付ける。classic token は、アクセスできる全リポジトリに効くので使わない。
+- pull request と CI の結果の確認には `gh` を使い、人のアカウントでサインインする (人が決定、2026-12-29)。会話とは別のターミナルで行う (コードが会話に残らないように)。サインインは人の全リポジトリに効くため、`.claude/hooks/guard-github.py` が、このリポジトリの許可した操作だけに限る。

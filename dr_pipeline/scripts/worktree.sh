@@ -26,9 +26,17 @@ if ! git rev-parse --verify --quiet HEAD >/dev/null; then
   exit 1
 fi
 
+# Pull requests are merged on GitHub, so bring the merged main here (it is public: no sign-in).
+update_main() {
+  [ "$(git branch --show-current)" = main ] || return 0
+  git fetch --quiet origin main && git merge --quiet --ff-only origin/main ||
+    echo "main here could not be updated from GitHub; continuing with what is here." >&2
+}
+
 branch=worktree-$name
 dir=$PWD/.claude/worktrees/$name
 if [ ! -e "$dir" ]; then
+  update_main
   git worktree add -b "$branch" "$dir"
   # Ignored files that the work needs, as Claude Code copies them for its own worktrees.
   git ls-files --others --ignored --exclude-from=.worktreeinclude -z |
@@ -43,6 +51,7 @@ fi
 
 # Remove the worktree only when nothing in it can be lost.
 [ -e "$dir" ] || exit 0
+update_main
 again="Continue with: bash scripts/worktree.sh $name --continue"
 if [ -n "$(git -C "$dir" status --porcelain)" ]; then
   echo "Kept $dir: it has uncommitted changes. $again"
