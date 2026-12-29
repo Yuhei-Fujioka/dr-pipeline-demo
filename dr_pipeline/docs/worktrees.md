@@ -60,7 +60,7 @@ devcontainer exec --workspace-folder . bash scripts/worktree.sh fix-splits      
 | main への取り込み (`git -C /workspace merge worktree-<名前>`) | 承認 | 全員の出発点が変わる |
 | 変更の残る worktree や、取り込んでいないブランチの削除 (`--force`、`git branch -D`) | 承認 | 作業が消える |
 | `git restore`、`git stash drop`、`git stash clear` | 承認 | コミットしていない変更が消える |
-| main と作業ブランチの push | 自由 (`proposals/2026-12-29-github/` の反映後) | 取り込みの時点で人が承認している。強制 push を禁止しているので、履歴は消えない |
+| main と作業ブランチの push | 自由 (2026-12-29 に反映済み) | 取り込みの時点で人が承認している。強制 push を禁止しているので、履歴は消えない |
 | リモートのブランチの削除、`--no-verify` | 承認 | 他の人の作業が消える。検査を飛ばせる |
 | 強制 push、`git reset --hard`、`git clean`、`git checkout --` | 禁止 | 履歴やコミットしていない変更が消える |
 | `git add -f` | 禁止 | `.gitignore` を無視して患者データをコミットできる |
