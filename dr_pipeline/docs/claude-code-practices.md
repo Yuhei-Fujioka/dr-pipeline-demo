@@ -52,7 +52,7 @@ Claude Code の設定 (CLAUDE.md、`.claude/`、`REVIEW.md`、`scripts/check.sh`
 | CI でも `check.sh` を実行し、マージの条件にする | R | `.github/` がない。`check.sh` のコメントは CI で実行すると書いている。リモートと最初のコミットも、まだない |
 | CODEOWNERS とブランチの規則で、設定と受け入れテストに人のレビューを必須にする | R | GitHub に置いてから。書き込みごとの承認を減らす手段にもなる。非公開のリポジトリでは、無料プランだと使えない (2026-12-28 に料金表とプランの説明で確認) |
 | マージは、ブランチ保護と、承認する人が最後に決める | D, R | コミットは Claude に任せ、main への取り込みは人が承認する (`docs/worktrees.md`) |
-| 並行の作業を worktree で分ける | D | `scripts/worktree.sh` で作って始める。`claude -w` は、サブフォルダーの設定を読まないため使わない (`docs/worktrees.md`) |
+| 並行の作業を worktree で分ける | D | 会話の途中での移動、サブエージェントの `isolation: worktree`、`scripts/worktree.sh` で使う。`claude -w` は、サブフォルダーの設定を読まないため使わない (`docs/worktrees.md`) |
 | `git restore`、`git stash drop`、`gh api *merge*` も deny にする | R | `settings.json` は変更禁止なので、`proposals/` に案を作り、人が反映する |
 | sandbox を有効にする | R | 未設定。Read の deny は、Python などで患者データを読むことまでは止められない。必要な `bwrap` と `socat` は入っている |
 | 影響の大きさで、人のレビューの重さを変える | R | hook の変更について、2026-12-28 に案を示した。返事待ち |

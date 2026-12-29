@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/on-stop.sh</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: .claude/hooks/on-stop.sh</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>検査するフォルダーを、Claude を始めたフォルダーから、今いるフォルダー（hook の入力の cwd）を含む worktree か元のフォルダーに変える。サブエージェントの終了時（SubagentStop）にも使えるようにし、元のフォルダーで動くサブエージェントでは検査を省く。失敗の文には、検査したフォルダーを書く。サブエージェントの終了時に実際に動くのは、人が settings.json に登録した後。</p>
+<table>
+<tr><th>タスク</th><td>終了時の検査を、Claude が作業している worktree に対して行う修正</td></tr>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/on-stop.sh</code></td></tr>
+<tr><th>変更の規模</th><td>追加 16 行・削除 2 行、変更箇所 1 か所</td></tr>
+<tr><th>理由</th><td>人が、会話の途中で worktree に移る使い方と、サブエージェントを worktree で並列に動かす使い方をすると決めた（2026-12-29）。今の hook は、Claude を始めたフォルダー（CLAUDE_PROJECT_DIR）で scripts/check.sh を実行する。この値は worktree に移っても変わらないため、worktree の中の誤りを見つけられず、関係のない元のフォルダーの誤りで終了を止めることもある。</td></tr>
+</table>
+</div>
+
+
+
+
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>人が、会話の途中で worktree に移る使い方と、サブエージェントを worktree で並列に動かす使い方をすると決めた（2026-12-29）。今の hook は、Claude を始めたフォルダー（CLAUDE_PROJECT_DIR）で scripts/check.sh を実行する。この値は worktree に移っても変わらないため、worktree の中の誤りを見つけられず、関係のない元のフォルダーの誤りで終了を止めることもある。</p>
+<h3>根拠</h3><p>ダミーの写しで hook の入力を記録し、途中での移動でもサブエージェントでも、cwd に worktree の場所が渡ることを確かめた。修正後は、データを含まない写しで、(1) worktree だけに誤りがあると、worktree にいる会話とサブエージェントの終了を止め、元のフォルダーにいる会話は止めない。(2) 元のフォルダーだけに誤りがあると、worktree のサブエージェントは止めず、元のフォルダーにいる会話は止める。(3) cwd がリポジトリの外なら、今までどおり元のフォルダーを検査する。(4) 本物の Claude（途中で移動した会話 1 つ、並列のサブエージェント 2 つ）で、worktree の誤りを見つけて終了を止め、直した後は終了できた。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. （ファイル冒頭）</h3>
+<p class="meta">追加 16 行・削除 2 行（変更後の行 1-10, 18-32, 44-50）</p>
+<div class="what"><p>検査するフォルダーを、Claude を始めたフォルダーから、今いるフォルダー（hook の入力の cwd）を含む worktree か元のフォルダーに変える。サブエージェントの終了時（SubagentStop）にも使えるようにし、元のフォルダーで動くサブエージェントでは検査を省く。失敗の文には、検査したフォルダーを書く。サブエージェントの終了時に実際に動くのは、人が settings.json に登録した後。</p></div>
+<details open><summary>差分（37 行）</summary>
+<pre><span class="hunk">@@ -1,5 +1,10 @@</span>
+<span class=""> #!/usr/bin/env bash</span>
+<span class="del">-# Stop hook: do not let Claude finish while scripts/check.sh fails.</span>
+<span class="add">+# Stop and SubagentStop hook: do not let Claude finish while scripts/check.sh fails.</span>
+<span class="add">+#</span>
+<span class="add">+# It checks the checkout Claude is working in. CLAUDE_PROJECT_DIR stays at the folder where Claude</span>
+<span class="add">+# Code was started when a session moves to a worktree and when a subagent works in one of its own,</span>
+<span class="add">+# so the folder comes from the hook input&#x27;s cwd. A subagent that shares the main session&#x27;s folder</span>
+<span class="add">+# is not checked: the main session&#x27;s own stop covers it.</span>
+<span class=""> #</span>
+<span class=""> # Exit 2 sends the failure back to Claude (stderr is what Claude sees). Claude Code ends the turn</span>
+<span class=""> # anyway after CLAUDE_CODE_STOP_HOOK_BLOCK_CAP consecutive blocks (3, set in .claude/settings.json).</span>
+<span class="hunk">@@ -13,6 +18,15 @@</span>
+<span class=""> set -u</span>
+<span class=""> cd &quot;${CLAUDE_PROJECT_DIR:-.}&quot; || exit 0</span>
+<span class=""> input=$(cat)</span>
+<span class="add">+cwd=$(printf &#x27;%s&#x27; &quot;$input&quot; | jq -r &#x27;.cwd // empty&#x27; 2&gt;/dev/null)</span>
+<span class="add">+event=$(printf &#x27;%s&#x27; &quot;$input&quot; | jq -r &#x27;.hook_event_name // empty&#x27; 2&gt;/dev/null)</span>
+<span class="add">+started=$PWD</span>
+<span class="add">+top=$(git -C &quot;${cwd:-.}&quot; rev-parse --show-toplevel 2&gt;/dev/null)</span>
+<span class="add">+common=$(git -C &quot;${cwd:-.}&quot; rev-parse --path-format=absolute --git-common-dir 2&gt;/dev/null)</span>
+<span class="add">+if [ -n &quot;$top&quot; ] &amp;&amp; [ &quot;$common&quot; = &quot;$(git rev-parse --path-format=absolute --git-common-dir)&quot; ]; then</span>
+<span class="add">+  cd &quot;$top/$(git rev-parse --show-prefix)&quot; || exit 0</span>
+<span class="add">+fi</span>
+<span class="add">+[ &quot;$event&quot; = &quot;SubagentStop&quot; ] &amp;&amp; [ &quot;$PWD&quot; = &quot;$started&quot; ] &amp;&amp; exit 0</span>
+<span class=""> running=$(printf &#x27;%s&#x27; &quot;$input&quot; | jq -r &#x27;(.background_tasks // []) | length&#x27; 2&gt;/dev/null || echo 0)</span>
+<span class=""> active=$(printf &#x27;%s&#x27; &quot;$input&quot; | jq -r &#x27;.stop_hook_active // false&#x27; 2&gt;/dev/null || echo false)</span>
+<span class=""> </span>
+<span class="hunk">@@ -30,7 +44,7 @@</span>
+<span class=""> fi</span>
+<span class=""> </span>
+<span class=""> {</span>
+<span class="del">-  echo &quot;scripts/check.sh failed. Fix the failures before finishing:&quot;</span>
+<span class="add">+  echo &quot;scripts/check.sh failed in $PWD. Fix the failures before finishing:&quot;</span>
+<span class="">   echo &quot;$output&quot; | tail -40</span>
+<span class="">   if [ &quot;$active&quot; = &quot;true&quot; ]; then</span>
+<span class="">     echo</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-29T02:07:55Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 77 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>2e3a6fddcca41da77bb818799d3c7c263ce8ad7c0f192e20e5add84e8d811f0b</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>

@@ -432,7 +432,10 @@ def run_tests(
             "LANG": "C.UTF-8",
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONPATH": str(work / "_guard"),
-            "ACCEPTANCE_DENY": os.pathsep.join([str(root), str(pathlib.Path.home())]),
+            # The main checkout holds the real data, also when `root` is in a worktree.
+            "ACCEPTANCE_DENY": os.pathsep.join(
+                [str(root), str(main_checkout(root)[0]), str(pathlib.Path.home())]
+            ),
             "ACCEPTANCE_ALLOW": os.pathsep.join(
                 [str(root / "src"), str((root / ".venv").resolve()), str(work)]
             ),
@@ -641,6 +644,36 @@ summary {{ cursor: pointer; color: #345; }}
 """
 
 
+# --- the main folder and its worktrees --------------------------------------------------------
+
+
+def main_checkout(project: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
+    """The main checkout of the repository that holds `project`, and the place of `project`
+    below the root of its checkout. `project` may itself be in a worktree made by Claude Code or
+    scripts/worktree.sh, that is under .claude/worktrees/<name>/ of the main checkout."""
+    top = next((d for d in (project, *project.parents) if (d / ".git").exists()), project)
+    inside = project.relative_to(top)
+    if top.parent.name == "worktrees" and top.parent.parent.name == ".claude":
+        top = top.parents[2]
+    return top, inside
+
+
+def project_of(path: pathlib.Path, project: pathlib.Path) -> pathlib.Path | None:
+    """The copy of this project that holds `path`: the one in the main checkout or the one in a
+    worktree. None: `path` is in neither.
+
+    CLAUDE_PROJECT_DIR stays at the folder where Claude Code was started when a session moves to
+    a worktree and when a subagent works in one of its own, so the file decides, not that
+    variable.
+    """
+    top, inside = main_checkout(project)
+    worktrees = top / ".claude" / "worktrees"
+    if path.is_relative_to(worktrees) and path != worktrees:
+        top = worktrees / path.relative_to(worktrees).parts[0]
+    root = top / inside
+    return root if path.is_relative_to(root) else None
+
+
 # --- main ------------------------------------------------------------------------------------
 
 
@@ -660,16 +693,17 @@ def main() -> None:
         }
     else:
         data = json.load(sys.stdin)
-        root = pathlib.Path(
+        project = pathlib.Path(
             os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or "."
         ).resolve()
         tool = data.get("tool_name") or ""
         tool_input = data.get("tool_input") or {}
-    file_path = tool_input.get("file_path") or ""
-    try:
-        target = pathlib.Path(file_path).resolve().relative_to(root).as_posix()
-    except ValueError:
+    path = pathlib.Path(tool_input.get("file_path") or "").resolve()
+    if not PREVIEW:
+        root = project_of(path, project)
+    if root is None or not path.is_relative_to(root):
         return  # outside the project: not ours to judge
+    target = path.relative_to(root).as_posix()
     if not any(target == p or target.startswith(p) for p in PROTECTED):
         return
     kind = (

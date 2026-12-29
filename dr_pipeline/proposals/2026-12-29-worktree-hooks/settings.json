@@ -1,0 +1,112 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv sync)",
+      "Bash(uv run pytest*)",
+      "Bash(uv run ruff*)",
+      "Bash(uv run drugrepo*)",
+      "Bash(bash scripts/check.sh)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(bash scripts/link-worktree-data.sh)"
+    ],
+    "deny": [
+      "Read(/data/*/mimic-iv/**)",
+      "Read(/.env)",
+      "Read(/.env.local)",
+      "Read(/data/raw/mimic-iv-demo/**)",
+      "Read(/data/raw/mimic-iv-demo-*.zip)",
+      "Read(/data/processed/**)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git clean *)",
+      "Bash(gh pr merge *)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/scripts/check.sh)",
+      "Read(//workspace/**/data/*/mimic-iv/**)",
+      "Read(//workspace/**/.env)",
+      "Read(//workspace/**/.env.local)",
+      "Read(//workspace/**/data/raw/mimic-iv-demo/**)",
+      "Read(//workspace/**/data/raw/mimic-iv-demo-*.zip)",
+      "Read(//workspace/**/data/processed/**)",
+      "Edit(//workspace/**/.claude/settings.json)",
+      "Edit(//workspace/**/.claude/settings.local.json)",
+      "Edit(//workspace/**/scripts/check.sh)",
+      "Bash(git add -f*)",
+      "Bash(git add * -f*)",
+      "Bash(git add *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *--force*)"
+    ],
+    "ask": [
+      "Edit(/.claude/hooks/**)",
+      "Edit(/tests/acceptance/**)",
+      "Edit(/docs/acceptance-criteria.json)",
+      "Edit(//workspace/**/.claude/hooks/**)",
+      "Edit(//workspace/**/tests/acceptance/**)",
+      "Edit(//workspace/**/docs/acceptance-criteria.json)",
+      "Bash(git merge worktree-*)",
+      "Bash(git -C * merge *)",
+      "Bash(git push*)",
+      "Bash(git worktree remove *--force*)",
+      "Bash(git worktree remove -f*)",
+      "Bash(git branch -D *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/ruff.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/on-stop.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-protected.py",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/on-stop.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_STOP_HOOK_BLOCK_CAP": "3"
+  }
+}

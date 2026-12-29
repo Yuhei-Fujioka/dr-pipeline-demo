@@ -29,7 +29,10 @@ devcontainer exec --workspace-folder . bash scripts/worktree.sh fix-splits      
 スクリプトが `.claude/worktrees/fix-splits/` とブランチ `worktree-fix-splits` を作り、その中の `dr_pipeline/` で Claude を始める。Claude を終えたとき、取り込みが済み、失われるものがなければ、worktree とブランチを消す。残したときは理由と再開のコマンドを表示する。
 
 - **`claude -w` は使わない**。worktree のルートで始まり、その下の `dr_pipeline/.claude/` の権限の規則と hook が読み込まれない。`WorktreeCreate` hook で `dr_pipeline/` を返す方法は、Claude Code が拒否する。
-- 会話の途中での worktree への移動と、サブエージェントの `isolation: worktree` も使わない。hook の基準が元のフォルダーのままになり、Stop hook は元のフォルダーを検査し、`guard-protected.py` は変更依頼と提案文を確かめない。
+- **会話の途中で移る** (「worktree で作業して」と頼む) のと、**サブエージェントの `isolation: worktree`** も使える。どちらも worktree のルートで始まるので、コマンドは `dr_pipeline/` で実行する。元のフォルダーの権限の規則はそのまま効く。hook は、変更するファイルの場所 (`guard-protected.py`) と今いる場所 (`on-stop.sh`) から、どの worktree かを判断する (2026-12-29 に修正)。
+  - サブエージェントの終了時の検査は、`settings.json` に `SubagentStop` の登録があるときに動く。
+  - サブエージェントは、保護されたファイルを変更できない。提案を人に見せて返事を待つ手順を踏めないため。
+  - 変更のある worktree は残る。取り込んだ後に `git worktree remove` と `git branch -d` で消す。
 - 出発点は、元のフォルダーの今のコミット。コミットしていない変更は入らない。
 - テストと `scripts/check.sh` はそのまま動く。`.venv` は worktree ごとに自動で作られる (約 150MB)。
 - データセットを作る作業では、最初に `bash scripts/link-worktree-data.sh` を実行する。入力 (`data/raw`、`data/interim`) を元のフォルダーと共有する。出力 (`data/processed`) は、並行した作業が上書きしあわないように共有しない。
@@ -40,7 +43,9 @@ devcontainer exec --workspace-folder . bash scripts/worktree.sh fix-splits      
 - `scripts/worktree.sh` の作成、再開、片付けと、失われるものがあるときに残すこと (代役の `claude` で確認)。2 つの worktree で `scripts/check.sh` が同時に通ること。作成からマージ、削除まで、`.git/config` と `.git/hooks` に書き込まないこと。
 - `claude -p -w` をサブフォルダーから始めると、サブフォルダーの hook は動かなかった。worktree のサブフォルダーで始めると、hook も読み取りの拒否も効いた。絶対パスの規則を足すと、元のフォルダーと別の worktree の読み取りも拒否された。
 - コンテナの作り直しの後、`.git` に書き込め、`.git/config` と `.git/hooks` は読み取り専用だった。
-- 確かめていないこと: 作り直した後のコンテナでの `scripts/worktree.sh` の実行、対話での起動、足した Bash の規則の動作。
+- 作り直した後のコンテナで、`scripts/worktree.sh` から本物の Claude (`-p`) を起動し、`ruff.sh` と `on-stop.sh` が worktree のファイルを対象に動いた (2026-12-29)。終了後に worktree とブランチも消えた。ブランチを消すとき `could not write config file .git/config` と表示されるが、`.git/config` が読み取り専用のためで、削除は成功する。
+- hook の修正の後、本物の Claude (`-p`、データを含まない写し) で、途中で移動した会話 1 つと並列のサブエージェント 2 つを動かした。保護されたファイルの変更と患者データ (ダミー) の読み取りは拒否され、終了時の検査は、それぞれの worktree の誤りを見つけて止めた。裏で並列に動かしても同じ (2026-12-29)。
+- 確かめていないこと: 対話での起動、足した Bash の規則の動作。
 
 ## Claude に任せる操作
 

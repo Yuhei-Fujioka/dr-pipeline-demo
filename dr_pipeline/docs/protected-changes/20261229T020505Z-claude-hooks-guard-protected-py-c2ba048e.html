@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>保護されたファイルの変更: .claude/hooks/guard-protected.py</title>
+<style>
+body { font-family: sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem;
+       line-height: 1.7; color: #222; }
+h2 { border-bottom: 1px solid #ccc; margin-top: 2.5rem; }
+section { margin-top: 1.5rem; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: .2rem 1.2rem .2rem 0; vertical-align: top; }
+.box { background: #f4f7fb; border: 1px solid #d5dde8; padding: .5rem 1.2rem; }
+.ac { background: #fafafa; border-left: 4px solid #8aa; padding: .3rem 1rem; margin: 1rem 0; }
+.list td, .list th { border-bottom: 1px solid #ddd; padding: .4rem 1rem .4rem 0; }
+.meta { color: #666; font-size: .9rem; }
+.what { margin-left: .5rem; }
+pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: .85rem;
+      line-height: 1.4; }
+pre span { display: block; white-space: pre; }
+.add { background: #e3f6e3; } .del { background: #fbe4e4; } .hunk { color: #6a5acd; }
+summary { cursor: pointer; color: #345; }
+</style></head><body>
+<h1>保護されたファイルの変更: .claude/hooks/guard-protected.py</h1>
+
+<div class="box">
+<h2 style="border: none; margin-top: .5rem">概要</h2>
+<p>hook が基準にするフォルダーを、Claude を始めたフォルダーから、変更するファイルが実際にあるフォルダー（元のフォルダーか、.claude/worktrees/ の中の worktree）に変える。変更依頼の記録と詳細レポートも、そのフォルダーのものを使う。worktree で始めた場合に、受け入れテストが元のフォルダーの実データを読めないようにもする。</p>
+<table>
+<tr><th>タスク</th><td>保護されたファイルの確認を、worktree の中のファイルにも効かせる修正</td></tr>
+<tr><th>対象のファイル</th><td><code>.claude/hooks/guard-protected.py</code></td></tr>
+<tr><th>変更の規模</th><td>追加 40 行・削除 6 行、変更箇所 5 か所</td></tr>
+<tr><th>理由</th><td>人が、会話の途中で worktree に移る使い方と、サブエージェントを worktree で並列に動かす使い方をすると決めた（2026-12-29）。今の hook は、Claude を始めたフォルダー（CLAUDE_PROJECT_DIR）の中のファイルだけを確かめる。この値は worktree に移っても変わらないため、worktree の中の保護されたファイルは、変更依頼や提案文がなくても hook を通り、理由の分からない承認画面だけが出る。</td></tr>
+</table>
+</div>
+
+
+
+<h2>目次</h2>
+<ol>
+<li><a href="#s1">run_tests</a> <span class="meta">+4 / −1</span></li>
+<li><a href="#s2">page</a> <span class="meta">+3 / −0</span></li>
+<li><a href="#s3">main_checkout</a> <span class="meta">+11 / −0</span></li>
+<li><a href="#s4">project_of</a> <span class="meta">+16 / −0</span></li>
+<li><a href="#s5">main</a> <span class="meta">+6 / −5</span></li>
+</ol>
+
+<h2>理由と根拠</h2>
+<h3>理由</h3><p>人が、会話の途中で worktree に移る使い方と、サブエージェントを worktree で並列に動かす使い方をすると決めた（2026-12-29）。今の hook は、Claude を始めたフォルダー（CLAUDE_PROJECT_DIR）の中のファイルだけを確かめる。この値は worktree に移っても変わらないため、worktree の中の保護されたファイルは、変更依頼や提案文がなくても hook を通り、理由の分からない承認画面だけが出る。</p>
+<h3>根拠</h3><p>模擬の入力で、今の hook は worktree の中の docs/acceptance-criteria.json への書き込みを何も確かめずに通した。ダミーの写しで hook の入力を記録し、途中での移動でもサブエージェントでも hook は呼ばれ、ファイルの絶対パスが渡ることを確かめた。修正後は、データを含まない写しで、(1) 元のフォルダーと worktree のどちらで始めても、両方の保護されたファイルを拒否し、保護されていないファイルとリポジトリの外は今までどおり通した。(2) 本物の Claude（途中で移動した会話 1 つ、並列のサブエージェント 2 つ）の書き込みを拒否した。(3) worktree からの事前確認で受け入れテスト 6 件が成功し、元のフォルダーのデータを開くテストは止めた。</p>
+
+<h2>変更箇所ごとの説明と差分</h2>
+<p class="meta">差分は hook が、現在のファイルと編集の内容から計算したものです。
+説明・理由・根拠は Claude が記録したものです。</p>
+
+<section id="s1">
+<h3>1. run_tests</h3>
+<p class="meta">追加 4 行・削除 1 行（変更後の行 432-441）</p>
+<div class="what"><p>受け入れテストに読ませないフォルダーに、リポジトリの元のフォルダー全体を足す。実データは元のフォルダーにあり、worktree だけを禁止しても読めてしまうため。</p></div>
+<details open><summary>差分（12 行）</summary>
+<pre><span class="hunk">@@ -432,7 +432,10 @@</span>
+<span class="">             &quot;LANG&quot;: &quot;C.UTF-8&quot;,</span>
+<span class="">             &quot;PYTHONDONTWRITEBYTECODE&quot;: &quot;1&quot;,</span>
+<span class="">             &quot;PYTHONPATH&quot;: str(work / &quot;_guard&quot;),</span>
+<span class="del">-            &quot;ACCEPTANCE_DENY&quot;: os.pathsep.join([str(root), str(pathlib.Path.home())]),</span>
+<span class="add">+            # The main checkout holds the real data, also when `root` is in a worktree.</span>
+<span class="add">+            &quot;ACCEPTANCE_DENY&quot;: os.pathsep.join(</span>
+<span class="add">+                [str(root), str(main_checkout(root)[0]), str(pathlib.Path.home())]</span>
+<span class="add">+            ),</span>
+<span class="">             &quot;ACCEPTANCE_ALLOW&quot;: os.pathsep.join(</span>
+<span class="">                 [str(root / &quot;src&quot;), str((root / &quot;.venv&quot;).resolve()), str(work)]</span>
+<span class="">             ),</span></pre></details>
+</section>
+<section id="s2">
+<h3>2. page</h3>
+<p class="meta">追加 3 行・削除 0 行（変更後の行 644-649）</p>
+<div class="what"><p>関数 page の後に、上の 2 つの関数の節の見出し（コメント）を足す。page の動作は変わらない。</p></div>
+<details open><summary>差分（7 行）</summary>
+<pre><span class="hunk">@@ -641,3 +644,6 @@</span>
+<span class=""> &quot;&quot;&quot;</span>
+<span class=""> </span>
+<span class=""> </span>
+<span class="add">+# --- the main folder and its worktrees --------------------------------------------------------</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s3">
+<h3>3. main_checkout</h3>
+<p class="meta">追加 11 行・削除 0 行（変更後の行 650-660）</p>
+<div class="what"><p>新しい関数。与えられたフォルダーから、リポジトリの元のフォルダーと、その中でのプロジェクトの位置（dr_pipeline）を求める。worktree の中から呼ばれても、元のフォルダーを返す。</p></div>
+<details open><summary>差分（12 行）</summary>
+<pre><span class="hunk">@@ -0,0 +650,11 @@</span>
+<span class="add">+def main_checkout(project: pathlib.Path) -&gt; tuple[pathlib.Path, pathlib.Path]:</span>
+<span class="add">+    &quot;&quot;&quot;The main checkout of the repository that holds `project`, and the place of `project`</span>
+<span class="add">+    below the root of its checkout. `project` may itself be in a worktree made by Claude Code or</span>
+<span class="add">+    scripts/worktree.sh, that is under .claude/worktrees/&lt;name&gt;/ of the main checkout.&quot;&quot;&quot;</span>
+<span class="add">+    top = next((d for d in (project, *project.parents) if (d / &quot;.git&quot;).exists()), project)</span>
+<span class="add">+    inside = project.relative_to(top)</span>
+<span class="add">+    if top.parent.name == &quot;worktrees&quot; and top.parent.parent.name == &quot;.claude&quot;:</span>
+<span class="add">+        top = top.parents[2]</span>
+<span class="add">+    return top, inside</span>
+<span class="add">+</span>
+<span class="add">+</span></pre></details>
+</section>
+<section id="s4">
+<h3>4. project_of</h3>
+<p class="meta">追加 16 行・削除 0 行（変更後の行 661-679）</p>
+<div class="what"><p>新しい関数。変更するファイルのパスから、それが元のフォルダーと、どの worktree のどちらのプロジェクトにあるかを求める。どちらにもなければ None を返し、今までどおり対象外とする。</p></div>
+<details open><summary>差分（20 行）</summary>
+<pre><span class="hunk">@@ -644,3 +661,19 @@</span>
+<span class="add">+def project_of(path: pathlib.Path, project: pathlib.Path) -&gt; pathlib.Path | None:</span>
+<span class="add">+    &quot;&quot;&quot;The copy of this project that holds `path`: the one in the main checkout or the one in a</span>
+<span class="add">+    worktree. None: `path` is in neither.</span>
+<span class="add">+</span>
+<span class="add">+    CLAUDE_PROJECT_DIR stays at the folder where Claude Code was started when a session moves to</span>
+<span class="add">+    a worktree and when a subagent works in one of its own, so the file decides, not that</span>
+<span class="add">+    variable.</span>
+<span class="add">+    &quot;&quot;&quot;</span>
+<span class="add">+    top, inside = main_checkout(project)</span>
+<span class="add">+    worktrees = top / &quot;.claude&quot; / &quot;worktrees&quot;</span>
+<span class="add">+    if path.is_relative_to(worktrees) and path != worktrees:</span>
+<span class="add">+        top = worktrees / path.relative_to(worktrees).parts[0]</span>
+<span class="add">+    root = top / inside</span>
+<span class="add">+    return root if path.is_relative_to(root) else None</span>
+<span class="add">+</span>
+<span class="add">+</span>
+<span class=""> # --- main ------------------------------------------------------------------------------------</span>
+<span class=""> </span>
+<span class=""> </span></pre></details>
+</section>
+<section id="s5">
+<h3>5. main</h3>
+<p class="meta">追加 6 行・削除 5 行（変更後の行 693-709）</p>
+<div class="what"><p>書き込みの確認では、CLAUDE_PROJECT_DIR をそのまま使わず、project_of で求めたフォルダーを基準にする。事前確認（--preview）の基準は変えない。</p></div>
+<details open><summary>差分（23 行）</summary>
+<pre><span class="hunk">@@ -660,16 +693,17 @@</span>
+<span class="">         }</span>
+<span class="">     else:</span>
+<span class="">         data = json.load(sys.stdin)</span>
+<span class="del">-        root = pathlib.Path(</span>
+<span class="add">+        project = pathlib.Path(</span>
+<span class="">             os.environ.get(&quot;CLAUDE_PROJECT_DIR&quot;) or data.get(&quot;cwd&quot;) or &quot;.&quot;</span>
+<span class="">         ).resolve()</span>
+<span class="">         tool = data.get(&quot;tool_name&quot;) or &quot;&quot;</span>
+<span class="">         tool_input = data.get(&quot;tool_input&quot;) or {}</span>
+<span class="del">-    file_path = tool_input.get(&quot;file_path&quot;) or &quot;&quot;</span>
+<span class="del">-    try:</span>
+<span class="del">-        target = pathlib.Path(file_path).resolve().relative_to(root).as_posix()</span>
+<span class="del">-    except ValueError:</span>
+<span class="add">+    path = pathlib.Path(tool_input.get(&quot;file_path&quot;) or &quot;&quot;).resolve()</span>
+<span class="add">+    if not PREVIEW:</span>
+<span class="add">+        root = project_of(path, project)</span>
+<span class="add">+    if root is None or not path.is_relative_to(root):</span>
+<span class="">         return  # outside the project: not ours to judge</span>
+<span class="add">+    target = path.relative_to(root).as_posix()</span>
+<span class="">     if not any(target == p or target.startswith(p) for p in PROTECTED):</span>
+<span class="">         return</span>
+<span class="">     kind = (</span></pre></details>
+</section>
+
+<h2>記録</h2>
+<table class="meta">
+<tr><th>作成日時（UTC）</th><td>2026-12-29T02:05:05Z</td></tr>
+<tr><th>変更の依頼</th><td><code>docs/protected-change-requests.jsonl</code> の 74 行目</td></tr>
+<tr><th>変更後のファイル全体の SHA-256</th><td><code>c2ba048e11663fc6fb2089bf0fc173d14bbfa7e9ae33f84f9e524d0d9f8d20aa</code></td></tr>
+<tr><th>作成者</th><td><code>.claude/hooks/guard-protected.py</code>（承認を求める前に作成）</td></tr>
+</table>
+</body></html>
