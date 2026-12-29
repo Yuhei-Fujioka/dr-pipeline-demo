@@ -45,6 +45,7 @@ devcontainer exec --workspace-folder . bash scripts/worktree.sh fix-splits      
 - コンテナの作り直しの後、`.git` に書き込め、`.git/config` と `.git/hooks` は読み取り専用だった。
 - 作り直した後のコンテナで、`scripts/worktree.sh` から本物の Claude (`-p`) を起動し、`ruff.sh` と `on-stop.sh` が worktree のファイルを対象に動いた (2026-12-29)。終了後に worktree とブランチも消えた。ブランチを消すとき `could not write config file .git/config` と表示されるが、`.git/config` が読み取り専用のためで、削除は成功する。
 - hook の修正の後、本物の Claude (`-p`、データを含まない写し) で、途中で移動した会話 1 つと並列のサブエージェント 2 つを動かした。保護されたファイルの変更と患者データ (ダミー) の読み取りは拒否され、終了時の検査は、それぞれの worktree の誤りを見つけて止めた。裏で並列に動かしても同じ (2026-12-29)。
+- CI と main の規則を反映した後 (2026-12-29)、main の CI が成功し、GitHub で main の規則が有効になっていた。`gh` でほかのリポジトリを見る操作は、`guard-github.py` が止めた。`echo` の引数に `GH_REPO=…` と書いただけのコマンドも止める (誤検知)。
 - 確かめていないこと: 対話での起動、足した Bash の規則の動作。
 
 ## Claude に任せる操作
