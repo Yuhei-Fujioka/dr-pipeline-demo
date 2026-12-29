@@ -18,7 +18,7 @@ drug repositioning pipeline のデモを構築し、AI Agent を活用して半�
 
 Claude は必ずこのフォルダー (`/workspace/dr_pipeline`、worktree ではその中の `dr_pipeline/`) で始める。git のルート `/workspace` で始めると、権限の規則も hook もこの文書も読み込まれない。
 
-`uv` がないとき (コンテナを作り直した後など) は `bash scripts/setup-dev-env.sh`。道具や依存関係を足すときの決まりは `docs/dev-environment.md`。push は承認制。
+`uv` がないとき (コンテナを作り直した後など) は `bash scripts/setup-dev-env.sh`。道具や依存関係を足すときの決まりは `docs/dev-environment.md`。main に取り込んだ後と、main にコミットした後は、続けて `git push origin main` を実行する (origin がない間はしない)。
 
 ```
 bash scripts/check.sh      # format・lint・テスト。作業を終える前に必ず通す (Stop hook も実行する)

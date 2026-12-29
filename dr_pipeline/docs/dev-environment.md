@@ -43,4 +43,5 @@ devcontainer exec --workspace-folder . claude --continue   # 直前の会話の�
 ## git
 
 - リポジトリのルートは `/workspace`。`.gitignore` はそこに 1 つだけ置く。
-- コミットと worktree は Claude に任せ、main への取り込みと push は人が承認する (`docs/worktrees.md`)。`.git/config` と `.git/hooks` は、コンテナの中からは読み取り専用。
+- コミット、worktree、push は Claude に任せ、main への取り込みは人が承認する (`docs/worktrees.md`)。
+- GitHub への認証は、このリポジトリだけに絞った fine-grained token を、Docker Volume の `/home/vscode/.claude/github-credentials` に置く。コンテナを作り直しても残る。Claude に使わせる設定は `.claude/settings.json` の `env` (`GIT_CONFIG_*`)。期限が切れたら、コンテナの端末でこのファイルを作り直す (Claude の会話に token を書かない)。`.git/config` と `.git/hooks` は、コンテナの中からは読み取り専用。
