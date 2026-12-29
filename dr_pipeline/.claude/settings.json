@@ -11,7 +11,10 @@
       "Bash(git log*)",
       "Bash(git add *)",
       "Bash(git commit *)",
-      "Bash(bash scripts/link-worktree-data.sh)"
+      "Bash(bash scripts/link-worktree-data.sh)",
+      "Bash(git push origin main)",
+      "Bash(git push origin worktree-*)",
+      "Bash(git fetch origin*)"
     ],
     "deny": [
       "Read(/data/*/mimic-iv/**)",
@@ -41,7 +44,10 @@
       "Bash(git add *--force*)",
       "Bash(git push -f*)",
       "Bash(git push * -f*)",
-      "Bash(git push *--force*)"
+      "Bash(git push *--force*)",
+      "Bash(git push * +*)",
+      "Bash(git push *--mirror*)",
+      "Read(//home/vscode/.claude/github-deploy/key)"
     ],
     "ask": [
       "Edit(/.claude/hooks/**)",
@@ -52,13 +58,17 @@
       "Edit(//workspace/**/docs/acceptance-criteria.json)",
       "Bash(git merge worktree-*)",
       "Bash(git -C * merge *)",
-      "Bash(git push*)",
       "Bash(git worktree remove *--force*)",
       "Bash(git worktree remove -f*)",
       "Bash(git branch -D *)",
       "Bash(git restore *)",
       "Bash(git stash drop*)",
-      "Bash(git stash clear*)"
+      "Bash(git stash clear*)",
+      "Bash(git push *--delete*)",
+      "Bash(git push * -d *)",
+      "Bash(git push -d *)",
+      "Bash(git push * :*)",
+      "Bash(git push *--no-verify*)"
     ]
   },
   "hooks": {
@@ -107,6 +117,13 @@
     ]
   },
   "env": {
-    "CLAUDE_CODE_STOP_HOOK_BLOCK_CAP": "3"
+    "CLAUDE_CODE_STOP_HOOK_BLOCK_CAP": "3",
+    "GIT_SSH_COMMAND": "ssh -i /home/vscode/.claude/github-deploy/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/home/vscode/.claude/github-deploy/known_hosts",
+    "GIT_CONFIG_COUNT": "1",
+    "GIT_CONFIG_KEY_0": "url.git@github.com:Yuhei-Fujioka/dr-pipeline-demo.insteadOf",
+    "GIT_CONFIG_VALUE_0": "https://github.com/Yuhei-Fujioka/dr-pipeline-demo"
+  },
+  "worktree": {
+    "baseRef": "head"
   }
 }
