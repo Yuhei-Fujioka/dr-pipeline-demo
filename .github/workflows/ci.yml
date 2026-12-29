@@ -1,0 +1,38 @@
+# The same checks as on the developer's machine (scripts/check.sh), run by GitHub for every pull
+# request and for main after a merge. The ruleset in .github/rulesets/main.json refuses a merge
+# until the job "check" passes, so renaming the job means changing that file too.
+#
+# Never add secrets or patient data here: the repository and these logs are public, and pull
+# requests from other people's forks run this too.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request replaces its running check. Every commit on main is checked.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: dr_pipeline
+    env:
+      UV_PYTHON: "3.12" # as in the development container
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and the locked packages
+        run: bash scripts/setup-dev-env.sh
+      - name: Format, lint, tests, no patient data
+        run: bash scripts/check.sh
